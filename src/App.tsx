@@ -5,6 +5,7 @@ import { VERDICTS, computeScore, serialOf, verdictFor } from './content'
 import { ApplicantStep, BreathStep, PartBand, SignatureStep, StampStep } from './steps'
 import type { Applicant, SigResult } from './steps'
 import { CertificateView, LiveStrip, Processing, Register } from './result'
+import { Keepsake } from './certificate/Keepsake'
 import * as sfx from './audio'
 import { CLOSING, STAGES } from './story'
 import { Clerk, Memo, ShooCorner, StatusBar, StoryCtx } from './ui'
@@ -52,7 +53,6 @@ export default function App() {
       detach()
     }
   }, [])
-  const [copied, setCopied] = useState('')
   const headRef = useRef<HTMLHeadingElement>(null)
   const submitted = useRef(-1)
   const requestId = useRef('')
@@ -195,28 +195,6 @@ export default function App() {
     setAttempt((a) => a + 1)
     setViewState('loading')
     go('intro')
-  }
-
-  const link = cert?.id ? `${window.location.origin}/?c=${cert.id}` : ''
-  const shareText = cert ? `I have been granted “${VERDICTS[cert.verdict].title}” (${cert.score}/100) by the Department of Personhood.` : ''
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopied('Link copied. Hand it to a witness.')
-    } catch {
-      setCopied(link)
-    }
-  }
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'My Certificate of Permission to Be Human', text: shareText, url: link })
-        return
-      } catch {
-        /* cancelled */
-      }
-    }
-    void copy()
   }
 
   const partIdx = PARTS.findIndex((p) => p.key.includes(step))
@@ -420,17 +398,8 @@ export default function App() {
                 </div>
               )}
               <CertificateView cert={cert} image={step === 'result' ? sig.image : null} />
+              <Keepsake cert={cert} signature={step === 'result' ? sig.image : null} />
               <div className="actions share">
-                {cert.id && (
-                  <>
-                    <button className="btn" onClick={share}>
-                      Share certificate
-                    </button>
-                    <button className="btn ghost" onClick={copy}>
-                      Copy link
-                    </button>
-                  </>
-                )}
                 <button className="btn ghost" onClick={() => window.print()}>
                   Print / save PDF
                 </button>
@@ -438,11 +407,6 @@ export default function App() {
                   {step === 'view' ? 'Apply for your own →' : 'File another application'}
                 </button>
               </div>
-              {copied && (
-                <p className="hint" role="status">
-                  {copied}
-                </p>
-              )}
               <ShooCorner />
               <Register cert={cert} refreshKey={cert.id} />
             </>

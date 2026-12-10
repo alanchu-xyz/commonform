@@ -1,0 +1,23 @@
+/* ═══ Presentation bridge (CF-10) ═══════════════════════════════════════════
+   One design system, three packages. The intro (--cfi-*) and the polish layer (--pl-*, --g, --s*)
+   keep their own names; this file points the intro at the app's tokens so the opening is the same
+   paper, ink, red and typefaces as the form it dissolves into. Intro rules stay scoped to .cfi-root.
+   Import order (see main.tsx / IntroGate.tsx):  styles.css → certificate.css → intro.css → this → polish.css
+   ═════════════════════════════════════════════════════════════════════════ */
+.cfi-root {
+  --cfi-ivory: var(--paper);
+  --cfi-paper: var(--paper);
+  --cfi-ink: var(--ink);
+  --cfi-red: var(--red);
+  --cfi-serif: var(--display), 'Iowan Old Style', Georgia, serif;
+  --cfi-sans-text: var(--label), 'Helvetica Neue', Arial, sans-serif;
+  --cfi-mono: var(--type), ui-monospace, Menlo, monospace;
+}
+
+/* Stacking contract: VfxLayer 50 < sheet UI < intro 10000. The overlay is click-through while exiting
+   (the intro sets pointer-events:none), so the app is usable the instant the dissolve starts. */
+
+/* The intro can't leave a dark flash on the desk-coloured body once it is gone. */
+@media print {
+  .cfi-root { display: none !important; }
+}

@@ -1,0 +1,533 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   COMMONFORM — CF-08 polish layer
+   Import AFTER src/styles.css. Pure override layer: no markup changes required.
+   Everything is keyed to existing class names; delete this file to revert.
+   Motion lives only inside (prefers-reduced-motion: no-preference).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* spacing scale — one gutter drives every horizontal inset */
+  --g: clamp(14px, 2.4vw, 26px);
+  --s1: 6px;
+  --s2: 10px;
+  --s3: 16px;
+  --s4: 24px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 1.35, 0.4, 1);
+  --ink-soft: color-mix(in srgb, var(--ink) 55%, transparent);
+  --hair: color-mix(in srgb, var(--ink) 22%, transparent);
+
+  /* paper grain (tiled, ~1 KB) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .09 0 0 0 0 .11 .22 0 0 0 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* worn-rubber mask for stamps & seals */
+  --wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  /* institutional seal: rings + circular legend + star */
+  --seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%2315171c'%3E%3Ccircle cx='100' cy='100' r='97' stroke-width='2'/%3E%3Ccircle cx='100' cy='100' r='91' stroke-width='.8'/%3E%3Ccircle cx='100' cy='100' r='62' stroke-width='1.6'/%3E%3Ccircle cx='100' cy='100' r='57' stroke-width='.6' stroke-dasharray='1.5 3'/%3E%3Cpath id='c' d='M100 24a76 76 0 1 1 0 152a76 76 0 1 1 0-152'/%3E%3Ctext font-family='Georgia,serif' font-size='11.5' letter-spacing='2.2' fill='%2315171c' stroke='none'%3E%3CtextPath href='%23c'%3EDEPARTMENT OF PERSONHOOD %E2%9C%A6 BUREAU OF ORDINARY EXISTENCE %E2%9C%A6%3C/textPath%3E%3C/text%3E%3Cpath d='M100 66l9 24h25l-20 15 8 25-22-15-22 15 8-25-20-15h25z' stroke-width='1.6'/%3E%3Ctext x='100' y='150' text-anchor='middle' font-family='Georgia,serif' font-size='10' letter-spacing='3' fill='%2315171c' stroke='none'%3EHU%E2%80%931%3C/text%3E%3C/svg%3E");
+}
+
+/* ── tactile desk & paper ─────────────────────────────────────────────── */
+body {
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--desk) 70%, #fff) 0%, transparent 60%),
+    var(--grain),
+    var(--desk);
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+.page {
+  padding-inline: max(var(--s2), env(safe-area-inset-left)) max(var(--s2), env(safe-area-inset-right));
+}
+.sheet {
+  isolation: auto;
+  background:
+    radial-gradient(60% 40% at var(--pl-x, 30%) var(--pl-y, 0%), rgba(255, 255, 255, 0.35), transparent 70%),
+    var(--grain),
+    var(--paper);
+  box-shadow:
+    8px 8px 0 var(--ink),
+    0 30px 60px -30px rgba(21, 23, 28, 0.45);
+}
+/* the sheet underneath — a second form peeking out of the stack */
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  transform: translate(-7px, 9px) rotate(-0.7deg);
+  pointer-events: none;
+}
+
+/* ── editorial typography ─────────────────────────────────────────────── */
+h1 {
+  text-wrap: balance;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  letter-spacing: -0.025em;
+}
+h1 em {
+  padding-right: 0.04em; /* italic overhang */
+}
+.lead,
+.instr,
+.burden,
+.memo-text,
+.f-txt,
+.cert-small {
+  text-wrap: pretty;
+  hanging-punctuation: first;
+}
+.lead {
+  font-size: clamp(1rem, 1.1vw + 0.6rem, 1.12rem);
+  line-height: 1.55;
+}
+.instr {
+  max-width: 40em;
+  line-height: 1.5;
+}
+.instr b {
+  font-weight: 700;
+}
+.hint {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+/* compact masthead: one balanced line, clears the form-number box */
+.compact h1 {
+  padding-right: 0;
+  max-width: calc(100% - 168px);
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
+  line-height: 1.02;
+}
+.compact .masthead {
+  padding-block: 18px 16px;
+}
+@media (max-width: 720px) {
+  .compact .masthead {
+    padding-top: 50px; /* clears the full-width FORM HU-1 strip */
+  }
+}
+
+/* intro watermark seal behind the masthead */
+.masthead::before {
+  content: '';
+  position: absolute;
+  right: clamp(-60px, -4vw, -20px);
+  bottom: 12px;
+  width: clamp(220px, 28vw, 300px);
+  aspect-ratio: 1;
+  background: var(--seal) center / contain no-repeat;
+  opacity: 0.07;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+.compact .masthead::before {
+  display: none;
+}
+.masthead > h1,
+.masthead > p,
+.masthead > .live {
+  position: relative;
+}
+
+/* ── items: labels in flow (fixes mobile overlap) ─────────────────────── */
+.item {
+  padding: 14px var(--g) 20px;
+}
+.lab {
+  position: static;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px calc(var(--g) * -0.55);
+  color: var(--ink);
+}
+.lab b {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  padding: var(--s3) var(--g) 22px;
+}
+.processing .actions,
+.pad .actions {
+  padding-inline: 0; /* was double-inset inside padded containers */
+}
+.band {
+  padding-inline: var(--g);
+  align-items: baseline;
+}
+.band-note {
+  opacity: 0.6;
+  font-weight: 500;
+}
+.result-head,
+.rank,
+.pad,
+.processing,
+.reg-grid {
+  padding-inline: var(--g);
+}
+.status {
+  padding-inline: var(--g);
+}
+
+/* ── progress: checked boxes + continuous meter ───────────────────────── */
+.progress {
+  position: relative;
+  --pl-p: 10%;
+}
+.progress:has(li:nth-child(2).now) { --pl-p: 30%; }
+.progress:has(li:nth-child(3).now) { --pl-p: 50%; }
+.progress:has(li:nth-child(4).now) { --pl-p: 70%; }
+.progress:has(li:nth-child(5).now) { --pl-p: 100%; }
+.progress::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 3px;
+  width: var(--pl-p);
+  background: var(--red);
+  transition: width 0.9s var(--ease-out);
+  pointer-events: none;
+}
+.progress li {
+  align-items: center;
+  opacity: 1;
+  color: color-mix(in srgb, var(--ink) 45%, var(--paper));
+  transition: background-color 0.35s var(--ease-out), color 0.35s;
+}
+.progress li.done {
+  color: var(--ink);
+}
+/* a completed part reads as a ticked box, in applicant's blue ink — not a red failure ✕ */
+.progress li.done b {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  border: 1.5px solid currentColor;
+  color: var(--blue);
+  font-family: var(--type);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1;
+  align-self: center;
+}
+.progress li.done span {
+  color: var(--ink);
+}
+.progress li.now {
+  color: var(--paper);
+}
+
+/* ── controls & microinteractions ─────────────────────────────────────── */
+.btn {
+  transition:
+    transform 0.14s var(--ease-out),
+    box-shadow 0.14s var(--ease-out),
+    background-color 0.2s,
+    color 0.2s;
+}
+.btn:disabled {
+  opacity: 1;
+  background: transparent;
+  color: var(--ink-soft);
+  border-style: dashed;
+  border-color: var(--ink-soft);
+}
+.btn:focus-visible {
+  outline-offset: 4px;
+}
+.link {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.25s var(--ease-out), color 0.2s;
+}
+.link:hover {
+  background-size: 100% 2px;
+}
+.radio {
+  border-radius: 2px;
+  transition: background-color 0.18s;
+}
+.radio:hover {
+  background: color-mix(in srgb, var(--paper-2) 70%, transparent);
+}
+.radio .box {
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+}
+.radio:hover .box {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.typed {
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.typed:focus {
+  background: color-mix(in srgb, var(--paper-2) 75%, transparent);
+  border-bottom-color: var(--blue);
+}
+.soundtoggle {
+  transition: background-color 0.2s, color 0.2s;
+}
+.soundtoggle:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.soundtoggle[aria-pressed='true']:hover {
+  background: var(--ink);
+}
+.live {
+  border-color: var(--hair);
+  border-left: 3px solid var(--blue);
+  background: color-mix(in srgb, var(--paper-2) 60%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── inked stamps & seals ─────────────────────────────────────────────── */
+.stamp-mark,
+.seal,
+.imprint {
+  -webkit-mask: var(--wear) 0 0 / 140px 140px;
+  mask: var(--wear) 0 0 / 140px 140px;
+  text-shadow: 0 0 0.6px currentColor;
+}
+/* certificate: embossed seal watermark */
+.cert {
+  background: var(--grain), var(--paper);
+  box-shadow: 0 1px 0 var(--hair), 0 18px 40px -28px rgba(21, 23, 28, 0.55);
+}
+.cert-frame {
+  isolation: isolate;
+}
+.cert-frame::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(440px, 86%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: var(--seal) center / contain no-repeat;
+  opacity: 0.06;
+  z-index: -1;
+  pointer-events: none;
+}
+.cert-name {
+  text-wrap: balance;
+}
+.cert-h,
+.cert-title {
+  text-wrap: balance;
+}
+
+/* ── progress-style meters: printed hatching ──────────────────────────── */
+.integrity-bar i,
+.f-bar i,
+.d-bar i {
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 2px, color-mix(in srgb, var(--ink) 72%, var(--paper)) 2px 4px);
+}
+.integrity-bar.low i {
+  background: repeating-linear-gradient(-45deg, var(--red) 0 2px, color-mix(in srgb, var(--red) 70%, var(--paper)) 2px 4px);
+}
+.tally li {
+  transition: background-color 0.3s;
+}
+.tally li.got {
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+}
+
+/* ── gameplay: quieter chrome around the challenge ────────────────────── */
+.compact .memo {
+  margin-inline: var(--g);
+}
+.compact .memo-text {
+  font-size: 0.88rem;
+}
+.arena {
+  box-shadow: inset 0 2px 0 rgba(21, 23, 28, 0.06), inset 0 0 40px rgba(21, 23, 28, 0.05);
+}
+.stamp-tool:hover:not(.drag) {
+  filter: drop-shadow(7px 11px 0 rgba(21, 23, 28, 0.24));
+}
+.lung-fill {
+  box-shadow: inset 0 -10px 24px rgba(0, 0, 0, 0.18), inset 0 8px 18px rgba(255, 255, 255, 0.16);
+}
+.sigbox {
+  background: var(--grain), var(--paper);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.board li {
+  transition: background-color 0.2s;
+}
+.board li:hover {
+  background: color-mix(in srgb, var(--paper-2) 70%, transparent);
+}
+
+/* ══ motion (opt-in only) ═════════════════════════════════════════════ */
+@media (prefers-reduced-motion: no-preference) {
+  /* each part is fed through the form like paper through a platen */
+  .stage {
+    animation: pl-feed 0.55s var(--ease-out) backwards; /* backwards: no clip left behind */
+  }
+  .radio.on .box,
+  .tally li.got b {
+    animation: pl-ink 0.32s var(--ease-spring) both;
+  }
+  .progress li.done b {
+    animation: pl-ink 0.4s 0.15s var(--ease-spring) both;
+  }
+  .progress li.now {
+    animation: pl-now 0.45s var(--ease-out) both;
+  }
+  .lung.holding .lung-target {
+    animation: pl-spin 9s linear infinite;
+  }
+  .cert-frame::before {
+    animation: pl-emboss 1.2s 0.4s var(--ease-out) both;
+  }
+  .masthead::before {
+    animation: pl-seal-drift 90s linear infinite;
+  }
+  .target {
+    transition: background-color 0.2s;
+  }
+}
+
+@keyframes pl-feed {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    clip-path: inset(0 0 92% 0);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 -40px 0);
+  }
+}
+@keyframes pl-ink {
+  from {
+    transform: scale(1.35);
+    opacity: 0.2;
+  }
+}
+@keyframes pl-now {
+  from {
+    background-color: transparent;
+    color: var(--ink);
+  }
+}
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pl-emboss {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+@keyframes pl-seal-drift {
+  to {
+    transform: rotate(348deg);
+  }
+}
+
+/* ── small screens ────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .sheet::before {
+    transform: translate(-4px, 6px) rotate(-0.6deg);
+  }
+  .compact h1 {
+    max-width: none;
+    font-size: clamp(1.02rem, 4.5vw, 1.25rem); /* one line: gameplay starts higher */
+    text-wrap: nowrap;
+  }
+  .compact .masthead {
+    padding-top: 44px;
+    padding-bottom: 10px;
+  }
+  .compact .memo {
+    margin: 10px 10px 0;
+  }
+  .compact .memo-text {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  .compact .memo-head {
+    font-size: 9.5px;
+  }
+  .compact .item:not(.clerk-item) {
+    padding-top: 12px;
+  }
+  .lab {
+    margin: 0 0 8px -4px;
+    font-size: 10.5px;
+  }
+  .masthead::before {
+    top: auto;
+    bottom: -40px;
+    right: -70px;
+    width: 220px;
+  }
+  .progress li.done b {
+    font-size: 0.9rem;
+  }
+  .actions .btn:not(.big) {
+    flex: 1 1 auto;
+  }
+  .actions .link {
+    flex-basis: 100%;
+  }
+}
+@media (hover: none) {
+  .radio:hover .box,
+  .btn:hover:not(:disabled) {
+    transform: none;
+  }
+  .radio:hover .box {
+    box-shadow: none;
+  }
+}
+
+@media print {
+  .sheet::before,
+  .masthead::before,
+  .progress::after {
+    display: none;
+  }
+  .stamp-mark,
+  .seal,
+  .imprint {
+    -webkit-mask: none;
+    mask: none;
+  }
+  .cert-frame::before {
+    animation: none !important;
+  }
+}
+
+/* ── CF-10 reconciliation ─────────────────────────────────────────────────
+   CF-08 README "known trade-off": on a 390px phone the stamp arena sat ~40px lower than the live site.
+   Claws that back with the README's own suggestion (tighter .compact .memo) plus the two paddings above
+   the challenge. Desktop is untouched. Verify with tests/measure-stamp.mjs. */
+@media (max-width: 720px) {
+  .compact .memo {
+    margin: 0 10px 0;
+  }
+  .compact .item:not(.clerk-item) {
+    padding-top: 8px;
+  }
+  .compact .masthead {
+    padding-bottom: 6px;
+  }
+  .lab {
+    margin-bottom: 4px;
+  }
+}

@@ -1,0 +1,1011 @@
+/* ==================================================================================================
+   Commonform intro (CF-06)
+   --------------------------------------------------------------------------------------------------
+   Rules this file lives by:
+   1. Every element's BASE style is its FINAL resting state. Animations only describe how it gets there.
+      That is why reduced motion is just `animation: none` plus a fade (see the bottom of the file).
+   2. All timing comes from `--cfi-<block>-at / -d` on the root (see timeline.ts). Nothing here has a
+      hard-coded delay except small intra-block staggers, and those are multiplied by `--cfi-k`
+      so they scale with `speed`.
+   3. Only transform and opacity are animated (plus `color` on the docking seal and stroke-dashoffset
+      on the seal's rings: both are paint-only and tiny).
+   4. Sizes come from three units: --sh (sheet height), --sw (sheet width), --u (1% of sheet width).
+   ================================================================================================== */
+
+.cfi-root {
+  /* palette — mirrors the CF-02 VFX package; override on .cfi-root or :root to retheme */
+  --cfi-ivory: #f2ede0;
+  --cfi-paper: #faf7ef;
+  --cfi-ink: #141210;
+  --cfi-red: #b1221a;
+  --cfi-red-deep: #7d1610;
+  --cfi-desk: #211e1a;
+  --cfi-kraft: #d6c398;
+  --cfi-kraft-deep: #c4ac7c;
+  --cfi-kraft-line: rgba(74, 50, 14, 0.3);
+
+  --cfi-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Hoefler Text', Georgia, serif;
+  --cfi-sans: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --cfi-sans-text: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --cfi-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* geometry */
+  --sh: min(78vh, 116vw, 720px);
+  --sw: calc(var(--sh) * 0.72);
+  --u: calc(var(--sw) / 100);
+
+  /* easing */
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1); /* expo-out: arrivals */
+  --e-inout: cubic-bezier(0.77, 0, 0.18, 1); /* quart in-out: choreographed moves */
+  --e-snap: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --e-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-fall: cubic-bezier(0.5, 0, 1, 0.65);
+
+  /* paper textures (SVG noise, rasterised once by the browser) */
+  --cfi-grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .14 0 0 0 0 .09 0 0 0 .95 -.3'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cfi-fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .42' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .19 0 0 0 0 .1 0 0 0 .9 -.32'/%3E%3C/filter%3E%3Crect width='420' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
+  --cfi-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .92 0 0 0 0 .86 0 0 0 1 -.35'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--cfi-z, 10000);
+  overflow: hidden;
+  background: var(--cfi-desk);
+  color: var(--cfi-ivory);
+  font-family: var(--cfi-serif);
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+  animation: cfi-root-out var(--cfi-exit-d) var(--e-inout) var(--cfi-exit-at) forwards;
+}
+
+@supports (height: 1dvh) {
+  .cfi-root {
+    --sh: min(78dvh, 116vw, 720px);
+  }
+}
+
+.cfi-root[data-phase='exiting'] {
+  pointer-events: none;
+}
+
+.cfi-root *,
+.cfi-root *::before,
+.cfi-root *::after {
+  box-sizing: border-box;
+}
+
+/* the app wrapper must never affect layout */
+.cfi-app {
+  display: contents;
+}
+
+/* ---------------------------------------------------------------- desk */
+
+.cfi-desk {
+  position: absolute;
+  inset: 0;
+}
+.cfi-desk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--cfi-grain-light);
+  background-size: 300px 300px;
+  opacity: 0.07;
+}
+.cfi-mark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid rgba(242, 237, 224, 0.3);
+  animation: cfi-fade-in calc(260ms * var(--cfi-k)) ease-out calc(120ms * var(--cfi-k)) both;
+}
+.cfi-mark-tl { top: 22px; left: 22px; border-top-width: 1px; border-left-width: 1px; }
+.cfi-mark-tr { top: 22px; right: 22px; border-top-width: 1px; border-right-width: 1px; }
+.cfi-mark-bl { bottom: 22px; left: 22px; border-bottom-width: 1px; border-left-width: 1px; }
+.cfi-mark-br { bottom: 22px; right: 22px; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* ---------------------------------------------------------------- stage + camera */
+
+.cfi-stage,
+.cfi-drift,
+.cfi-shake {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.cfi-stage {
+  animation: cfi-stage-out var(--cfi-exit-d) var(--e-inout) var(--cfi-exit-at) both;
+}
+.cfi-drift {
+  left: 0;
+  top: 0;
+  animation: cfi-drift var(--cfi-drift-d) cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+.cfi-shake {
+  left: 0;
+  top: 0;
+  animation: cfi-shake var(--cfi-impact-d) linear var(--cfi-impact-at) both;
+}
+
+/* ---------------------------------------------------------------- the seal */
+
+.cfi-seal-hero {
+  position: absolute;
+  left: calc(var(--sh) * -0.25);
+  top: calc(var(--sh) * -0.25);
+  width: calc(var(--sh) * 0.5);
+  height: calc(var(--sh) * 0.5);
+  color: var(--cfi-ivory);
+  opacity: 0;
+  animation: cfi-dock var(--cfi-dock-d) var(--e-inout) var(--cfi-dock-at) both;
+}
+.cfi-seal-pulse {
+  width: 100%;
+  height: 100%;
+  animation: cfi-pulse var(--cfi-strike-d) var(--e-out) var(--cfi-strike-at) forwards;
+}
+.cfi-shock {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--cfi-ivory);
+  opacity: 0;
+  animation: cfi-shock var(--cfi-strike-d) ease-out var(--cfi-strike-at) forwards;
+}
+
+.cfi-seal-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: inherit;
+}
+.cfi-seal-svg circle,
+.cfi-seal-svg path,
+.cfi-seal-svg rect,
+.cfi-seal-svg ellipse {
+  fill: none;
+  stroke: currentColor;
+}
+.cfi-s-ring,
+.cfi-s-c {
+  stroke-dasharray: 1;
+}
+.cfi-s-ticks {
+  stroke-width: 4.4;
+  opacity: 0.85;
+}
+.cfi-s-rosette ellipse {
+  stroke-width: 0.35;
+  opacity: 0.6;
+}
+.cfi-s-ringtext {
+  font: 700 7.4px var(--cfi-sans-text);
+  fill: currentColor;
+}
+.cfi-seal-svg .cfi-s-ringtext {
+  stroke: none;
+  fill: currentColor;
+}
+.cfi-s-box {
+  stroke: var(--cfi-red) !important;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cfi-seal-svg .cfi-s-c {
+  stroke-linecap: butt;
+}
+
+.cfi-seal-hero .cfi-draw {
+  animation: cfi-draw calc(460ms * var(--cfi-k)) var(--e-out)
+    calc(var(--cfi-seal-at) + var(--i, 0) * 70ms * var(--cfi-k)) both;
+}
+.cfi-seal-hero .cfi-s-text-in {
+  transform-origin: 0 0;
+  animation: cfi-ring-in calc(520ms * var(--cfi-k)) var(--e-out) calc(var(--cfi-seal-at) + 60ms * var(--cfi-k)) both;
+}
+.cfi-seal-hero .cfi-s-fade {
+  animation: cfi-fade-in calc(320ms * var(--cfi-k)) ease-out calc(var(--cfi-seal-at) + 200ms * var(--cfi-k)) both;
+}
+.cfi-seal-hero .cfi-s-bloom {
+  transform-origin: 0 0;
+  animation: cfi-bloom calc(520ms * var(--cfi-k)) var(--e-out) calc(var(--cfi-seal-at) + 140ms * var(--cfi-k)) both;
+}
+.cfi-seal-hero .cfi-s-pop {
+  animation: cfi-pop calc(220ms * var(--cfi-k)) var(--e-back) calc(var(--cfi-seal-at) + 380ms * var(--cfi-k)) both;
+}
+
+/* ---------------------------------------------------------------- the folder */
+
+.cfi-rig {
+  position: absolute;
+  left: calc(var(--sh) * -0.4);
+  top: calc(var(--sh) * -0.49);
+  width: calc(var(--sh) * 0.8);
+  height: calc(var(--sh) * 0.98);
+  opacity: 0;
+  will-change: transform;
+  animation:
+    cfi-folder-enter var(--cfi-folder-d) var(--e-out) var(--cfi-folder-at) both,
+    cfi-folder-leave var(--cfi-folder-leave-d) cubic-bezier(0.5, 0, 0.75, 0) var(--cfi-folder-leave-at) forwards;
+}
+.cfi-folder-back {
+  z-index: 1;
+}
+.cfi-folder-cover {
+  z-index: 3;
+  perspective: calc(var(--sh) * 2.6);
+  perspective-origin: 0 50%;
+}
+
+.cfi-folder-body {
+  position: absolute;
+  inset: 0;
+  background: var(--cfi-kraft-deep);
+  border-radius: calc(var(--u) * 0.9);
+  box-shadow:
+    0 0 0 1px rgba(60, 40, 10, 0.25),
+    0 calc(var(--u) * 0.5) calc(var(--u) * 1) rgba(0, 0, 0, 0.35),
+    0 calc(var(--u) * 3.5) calc(var(--u) * 6) rgba(0, 0, 0, 0.35),
+    0 calc(var(--u) * 9) calc(var(--u) * 16) rgba(0, 0, 0, 0.28);
+}
+.cfi-folder-body::before {
+  /* the back leaf's own tab, set lower than the cover's so the two read as a real folder */
+  content: '';
+  position: absolute;
+  top: calc(var(--sh) * -0.036);
+  left: calc(var(--sh) * 0.05);
+  width: calc(var(--sh) * 0.3);
+  height: calc(var(--sh) * 0.05);
+  background: var(--cfi-kraft-deep);
+  border-radius: calc(var(--u) * 1.1) calc(var(--u) * 1.1) 0 0;
+  box-shadow: 0 0 0 1px rgba(60, 40, 10, 0.25);
+}
+.cfi-folder-body::after,
+.cfi-kraft::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--cfi-grain-dark), var(--cfi-fibers);
+  background-size: 260px 260px, 420px 300px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.cfi-folder-pocket {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--sh) * 0.1);
+  border-top: 1px solid var(--cfi-kraft-line);
+  box-shadow: 0 -2px 3px -1px rgba(0, 0, 0, 0.12);
+}
+
+.cfi-hinge {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  animation: cfi-cover-open var(--cfi-open-d) cubic-bezier(0.55, 0.05, 0.2, 1) var(--cfi-open-at) both;
+}
+.cfi-cface {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 0.9);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.cfi-cfront {
+  /* the tab pokes above the folder, so this face must not clip */
+  background: none;
+}
+.cfi-kraft {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 0.9);
+  background: var(--cfi-kraft);
+  box-shadow:
+    0 0 0 1px rgba(60, 40, 10, 0.3),
+    inset 0 0 0 calc(var(--u) * 0.5) rgba(255, 255, 255, 0.08),
+    0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.3);
+}
+.cfi-kraft-in {
+  background: var(--cfi-kraft-deep);
+}
+.cfi-cback {
+  transform: rotateY(180deg);
+}
+.cfi-tab {
+  position: absolute;
+  top: calc(var(--sh) * -0.04);
+  left: calc(var(--sh) * 0.43);
+  width: calc(var(--sh) * 0.31);
+  height: calc(var(--sh) * 0.056);
+  background: var(--cfi-kraft);
+  border-radius: calc(var(--u) * 1.1) calc(var(--u) * 1.1) 0 0;
+  box-shadow: 0 0 0 1px rgba(60, 40, 10, 0.3);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(var(--u) * 0.6);
+}
+.cfi-tab span {
+  font: 600 calc(var(--u) * 1.75) / 1 var(--cfi-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cfi-red-deep);
+  white-space: nowrap;
+}
+.cfi-score {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--sh) * 0.016);
+  border-top: 1px solid var(--cfi-kraft-line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.cfi-score-in {
+  top: auto;
+  bottom: calc(var(--sh) * 0.1);
+}
+.cfi-emblem {
+  position: absolute;
+  left: calc(var(--sh) * 0.25);
+  top: calc(var(--sh) * 0.22);
+  width: calc(var(--sh) * 0.3);
+  height: calc(var(--sh) * 0.3);
+  color: var(--cfi-ink);
+  opacity: 0.88;
+  animation: cfi-appear-at calc(var(--cfi-dock-at) + var(--cfi-dock-d)) steps(1, end) both;
+}
+.cfi-folder-code {
+  position: absolute;
+  left: calc(var(--sh) * 0.04);
+  top: calc(var(--sh) * 0.04);
+  font: 700 calc(var(--u) * 2.4) / 1 var(--cfi-mono);
+  letter-spacing: 0.2em;
+  color: var(--cfi-ink);
+  opacity: 0.7;
+}
+.cfi-folder-caption {
+  position: absolute;
+  left: calc(var(--sh) * 0.04);
+  bottom: calc(var(--sh) * 0.04);
+  font: 500 calc(var(--u) * 1.8) / 1 var(--cfi-mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cfi-ink);
+  opacity: 0.55;
+}
+.cfi-ring-stain {
+  position: absolute;
+  right: calc(var(--sh) * 0.02);
+  bottom: calc(var(--sh) * 0.05);
+  width: calc(var(--sh) * 0.21);
+  height: calc(var(--sh) * 0.21);
+}
+.cfi-cshade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+.cfi-cshade-front {
+  animation: cfi-cshade-front var(--cfi-open-d) ease-in var(--cfi-open-at) both;
+}
+.cfi-cshade-back {
+  animation: cfi-cshade-back var(--cfi-open-d) ease-out var(--cfi-open-at) both;
+}
+
+/* ---------------------------------------------------------------- the letter */
+
+.cfi-letter-wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  perspective: calc(var(--sh) * 1.7);
+  perspective-origin: 0 calc(var(--sh) * -0.1);
+  animation:
+    cfi-appear-at var(--cfi-open-at) steps(1, end) both,
+    cfi-rise var(--cfi-rise-d) var(--e-out) var(--cfi-rise-at) both;
+}
+.cfi-ground {
+  position: absolute;
+  left: calc(var(--sw) * -0.5 + var(--u) * 1.4);
+  top: calc(var(--sh) * -0.5 + var(--u) * 3.4);
+  width: var(--sw);
+  height: var(--sh);
+  background: #000;
+  opacity: 0.5;
+  filter: blur(calc(var(--u) * 2.6));
+  transform-origin: 50% 0;
+  animation: cfi-ground calc(var(--cfi-rise-d) + 80ms) var(--e-out) var(--cfi-rise-at) both;
+}
+.cfi-letter {
+  position: absolute;
+  left: calc(var(--sw) * -0.5);
+  top: calc(var(--sh) * -0.5);
+  width: var(--sw);
+  height: var(--sh);
+  transform-style: preserve-3d;
+  animation: cfi-press calc(var(--cfi-impact-d) * 0.7) ease-out var(--cfi-impact-at) both;
+}
+.cfi-panel {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.cfi-pa {
+  top: 0;
+  height: 33.3334%;
+}
+.cfi-pb {
+  top: 100%;
+  transform-origin: 50% 0;
+  animation: cfi-unfold-b var(--cfi-unfold1-d) cubic-bezier(0.3, 0.6, 0.2, 1) var(--cfi-unfold1-at) both;
+}
+.cfi-pc {
+  top: 100%;
+  transform-origin: 50% 0;
+  animation: cfi-unfold-c var(--cfi-unfold2-d) cubic-bezier(0.3, 0.6, 0.2, 1) var(--cfi-unfold2-at) both;
+}
+.cfi-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  color: var(--cfi-ink);
+  box-shadow: 0 0 0 0.5px rgba(20, 18, 16, 0.18);
+}
+.cfi-back {
+  transform: rotateX(180deg);
+}
+.cfi-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--cfi-paper);
+}
+.cfi-paper::before,
+.cfi-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cfi-paper::before {
+  background-image: var(--cfi-grain-dark);
+  background-size: 260px 260px;
+  opacity: 0.5;
+}
+.cfi-paper::after {
+  background-image: var(--cfi-fibers);
+  background-size: 420px 300px;
+  opacity: 0.3;
+}
+/* soft crease where each fold sits */
+.cfi-pb > .cfi-front,
+.cfi-pc > .cfi-front {
+  box-shadow:
+    0 0 0 0.5px rgba(20, 18, 16, 0.18),
+    inset 0 calc(var(--u) * 0.7) calc(var(--u) * 0.9) calc(var(--u) * -0.5) rgba(20, 18, 16, 0.32);
+}
+.cfi-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--cfi-ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.cfi-shade-a { animation: cfi-shade-a var(--cfi-unfold1-d) ease-out var(--cfi-unfold1-at) both; }
+.cfi-shade-b { animation: cfi-shade-front var(--cfi-unfold1-d) ease-out var(--cfi-unfold1-at) both; }
+.cfi-shade-c { animation: cfi-shade-front var(--cfi-unfold2-d) ease-out var(--cfi-unfold2-at) both; }
+.cfi-pb > .cfi-back .cfi-shade-back { animation: cfi-shade-back var(--cfi-unfold1-d) ease-in var(--cfi-unfold1-at) both; }
+.cfi-pc > .cfi-back .cfi-shade-back { animation: cfi-shade-back var(--cfi-unfold2-d) ease-in var(--cfi-unfold2-at) both; }
+
+/* ---------------------------------------------------------------- typography */
+
+.cfi-ga { --at: var(--cfi-type-a-at); }
+.cfi-gb { --at: var(--cfi-type-b-at); }
+.cfi-gc { --at: var(--cfi-type-c-at); }
+
+.cfi-ln {
+  display: block;
+  overflow: hidden;
+  padding: 0.1em 0 0.16em;
+  margin: -0.1em 0 -0.16em;
+}
+.cfi-ln-i {
+  display: block;
+  animation: cfi-ln-up calc(560ms * var(--cfi-k)) var(--e-out) calc(var(--at) + var(--i, 0) * 80ms * var(--cfi-k)) both;
+}
+.cfi-rule {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  transform-origin: 0 50%;
+  background: var(--cfi-ink);
+  animation: cfi-rule calc(620ms * var(--cfi-k)) var(--e-out) calc(var(--cfi-type-a-at) + 120ms * var(--cfi-k)) both;
+}
+.cfi-rule-a { top: calc(var(--u) * 20.2); height: calc(var(--u) * 0.55); }
+.cfi-rule-b { top: calc(var(--u) * 21.9); height: calc(var(--u) * 0.18); animation-delay: calc(var(--cfi-type-a-at) + 200ms * var(--cfi-k)); }
+
+.cfi-mast {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  top: calc(var(--u) * 5.2);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+.cfi-mast-seal {
+  width: calc(var(--u) * 11.5);
+  height: calc(var(--u) * 11.5);
+  flex: none;
+  color: var(--cfi-ink);
+}
+.cfi-mast-words {
+  flex: 1;
+  min-width: 0;
+}
+.cfi-wordmark {
+  font: 800 calc(var(--u) * 4.4) / 1.1 var(--cfi-sans-text);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+.cfi-office {
+  margin-top: calc(var(--u) * 0.9);
+  font: 500 calc(var(--u) * 1.9) / 1.3 var(--cfi-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.cfi-mast-code {
+  text-align: right;
+  font: 500 calc(var(--u) * 2.2) / 1.5 var(--cfi-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cfi-mast-code .cfi-ln:last-child {
+  opacity: 0.55;
+}
+
+.cfi-eyebrow {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: calc(var(--u) * 25.2);
+}
+.cfi-eyebrow .cfi-ln:first-child {
+  font: 700 calc(var(--u) * 2.35) / 1.2 var(--cfi-mono);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.cfi-sq {
+  display: inline-block;
+  width: calc(var(--u) * 1.9);
+  height: calc(var(--u) * 1.9);
+  margin-right: calc(var(--u) * 1.5);
+  background: var(--cfi-red);
+  vertical-align: -0.05em;
+}
+.cfi-recipient {
+  margin-top: calc(var(--u) * 2.1);
+  font: italic 400 calc(var(--u) * 3.3) / 1.2 var(--cfi-serif);
+  opacity: 0.78;
+}
+.cfi-due {
+  position: absolute;
+  right: calc(var(--u) * 6);
+  top: calc(var(--u) * 25.2);
+  text-align: right;
+}
+.cfi-label {
+  font: 500 calc(var(--u) * 1.9) / 1.2 var(--cfi-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.cfi-due-value {
+  margin-top: calc(var(--u) * 1.5);
+  font: italic 500 calc(var(--u) * 6.4) / 1 var(--cfi-serif);
+  letter-spacing: -0.01em;
+  color: var(--cfi-red-deep);
+}
+
+.cfi-headline {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 4);
+  top: calc(var(--u) * 6);
+  margin: 0;
+  font: 400 calc(var(--u) * 8.7) / 1.06 var(--cfi-serif);
+  letter-spacing: -0.022em;
+  font-feature-settings: 'kern', 'liga', 'dlig';
+}
+.cfi-headline em {
+  font-style: italic;
+}
+
+.cfi-sign {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  top: calc(var(--u) * 12);
+}
+.cfi-sign-row {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 2.4);
+}
+.cfi-sign-row + .cfi-sign-row {
+  margin-top: calc(var(--u) * 8);
+  width: 62%;
+}
+.cfi-sign-line {
+  flex: 1;
+  height: 0;
+  border-bottom: 1px solid rgba(20, 18, 16, 0.5);
+  margin-bottom: calc(var(--u) * 0.5);
+}
+.cfi-fine {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  bottom: calc(var(--u) * 4.6);
+  margin: 0;
+  font: italic 400 calc(var(--u) * 2.35) / 1.3 var(--cfi-serif);
+  opacity: 0.66;
+}
+
+/* ---------------------------------------------------------------- clip, stamp, ink */
+
+.cfi-clip-pos {
+  position: absolute;
+  left: calc(var(--u) * 26);
+  top: calc(var(--sh) * -0.5 - var(--u) * 2.4);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 14);
+  z-index: 4;
+}
+.cfi-clip {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: rotate(8deg);
+  filter: drop-shadow(calc(var(--u) * 0.5) calc(var(--u) * 0.8) calc(var(--u) * 0.5) rgba(0, 0, 0, 0.35));
+  animation:
+    cfi-clip-in var(--cfi-clip-in-d) var(--e-back) var(--cfi-clip-in-at) both,
+    cfi-clip-fall var(--cfi-clip-fall-d) linear var(--cfi-clip-fall-at) forwards;
+}
+.cfi-clip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cfi-stamp-pos {
+  position: absolute;
+  z-index: 5;
+  width: calc(var(--u) * 112);
+  left: calc(var(--u) * -56);
+  top: calc(var(--sh) * 0.18 - var(--u) * 28.9);
+  color: var(--cfi-red);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.cfi-stamp-fly {
+  position: relative;
+  animation: cfi-stamp-land var(--cfi-stamp-d) cubic-bezier(0.62, 0.02, 0.92, 0.5) var(--cfi-stamp-at) both;
+}
+.cfi-stamp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cfi-stamp-svg .cfi-stamp-words text {
+  font-family: var(--cfi-sans);
+  font-weight: 900;
+}
+.cfi-stamp-press {
+  opacity: 0.95;
+  animation: cfi-ink-press calc(260ms * var(--cfi-k)) var(--e-out) var(--cfi-impact-at) both;
+}
+.cfi-stamp-cast {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+  color: #000;
+  opacity: 0;
+  filter: blur(calc(var(--u) * 1.3));
+  animation: cfi-cast var(--cfi-stamp-d) cubic-bezier(0.62, 0.02, 0.92, 0.5) var(--cfi-stamp-at) both;
+}
+.cfi-splat {
+  position: absolute;
+  inset: 0;
+}
+.cfi-splat i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * var(--s));
+  height: calc(var(--u) * var(--s));
+  margin: calc(var(--u) * var(--s) * -0.5) 0 0 calc(var(--u) * var(--s) * -0.5);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  animation: cfi-splat calc(460ms * var(--cfi-k)) cubic-bezier(0.1, 0.8, 0.3, 1)
+    calc(var(--cfi-impact-at) + var(--w) * 1ms * var(--cfi-k)) forwards;
+}
+
+/* ---------------------------------------------------------------- skip */
+
+.cfi-skip {
+  position: absolute;
+  z-index: 10;
+  right: calc(env(safe-area-inset-right, 0px) + 22px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: rgba(242, 237, 224, 0.74);
+  font: 500 11px/1 var(--cfi-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: cfi-fade-in 300ms ease-out 350ms both;
+  -webkit-tap-highlight-color: transparent;
+}
+.cfi-skip kbd {
+  font: inherit;
+  letter-spacing: 0.08em;
+  padding: 3px 5px;
+  border: 1px solid rgba(242, 237, 224, 0.34);
+  border-radius: 2px;
+}
+.cfi-skip-note {
+  color: rgba(242, 237, 224, 0.4);
+  letter-spacing: 0.12em;
+}
+.cfi-skip:hover,
+.cfi-skip:focus-visible {
+  color: var(--cfi-ivory);
+}
+.cfi-skip:focus-visible {
+  outline: 1px solid var(--cfi-ivory);
+  outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .cfi-skip-note,
+  .cfi-skip kbd {
+    display: none;
+  }
+}
+
+/* ==================================================================================================
+   Keyframes
+   ================================================================================================== */
+
+@keyframes cfi-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* flips an element on at a moment: the animation is `delay-length` long and steps from 0 to 1 */
+@keyframes cfi-appear-at { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+
+@keyframes cfi-root-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cfi-skip-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cfi-stage-out {
+  from { transform: none; }
+  to { transform: translateY(calc(var(--sh) * -0.02)) scale(1.07); }
+}
+@keyframes cfi-drift {
+  from { transform: scale(0.965); }
+  to { transform: scale(1.02); }
+}
+
+/* seal */
+@keyframes cfi-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes cfi-ring-in {
+  from { opacity: 0; transform: rotate(-34deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cfi-bloom {
+  from { opacity: 0; transform: rotate(-24deg) scale(0.72); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cfi-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+@keyframes cfi-pulse {
+  0% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes cfi-shock {
+  0% { opacity: 0.7; transform: scale(0.98); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes cfi-dock {
+  0% { opacity: 1; transform: none; color: var(--cfi-ivory); }
+  99% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--sh) * -0.12)) scale(0.6);
+    color: var(--cfi-ink);
+  }
+}
+
+/* folder */
+@keyframes cfi-folder-enter {
+  from { opacity: 1; transform: translate3d(calc(50vw + var(--sh) * 0.6), calc(var(--sh) * 0.05), 0) rotate(7deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cfi-folder-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, calc(var(--sh) * 0.14), 0) scale(0.96); }
+}
+@keyframes cfi-cover-open {
+  0% { transform: rotateY(0deg); }
+  72% { transform: rotateY(-183deg); }
+  100% { transform: rotateY(-176deg); }
+}
+@keyframes cfi-cshade-front {
+  0% { opacity: 0; }
+  100% { opacity: 0.5; }
+}
+@keyframes cfi-cshade-back {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+/* letter */
+@keyframes cfi-rise {
+  from { transform: translateY(calc(var(--sh) * 0.3334)) scale(0.93); }
+  to { transform: none; }
+}
+@keyframes cfi-ground {
+  from { transform: scaleY(0.3334); opacity: 0.32; }
+  to { transform: none; opacity: 0.5; }
+}
+@keyframes cfi-unfold-b {
+  0% { transform: rotateX(178deg); }
+  66% { transform: rotateX(-7deg); }
+  100% { transform: rotateX(0deg); }
+}
+@keyframes cfi-unfold-c {
+  0% { transform: rotateX(-178deg); }
+  66% { transform: rotateX(6deg); }
+  100% { transform: rotateX(0deg); }
+}
+@keyframes cfi-shade-a {
+  0% { opacity: 0.3; }
+  100% { opacity: 0; }
+}
+@keyframes cfi-shade-front {
+  0% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+@keyframes cfi-shade-back {
+  0% { opacity: 0; }
+  100% { opacity: 0.5; }
+}
+@keyframes cfi-press {
+  0% { transform: none; }
+  18% { transform: scale(0.985); }
+  100% { transform: none; }
+}
+
+/* type */
+@keyframes cfi-ln-up {
+  from { transform: translateY(112%); }
+  to { transform: none; }
+}
+@keyframes cfi-rule {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+/* the stamp */
+@keyframes cfi-stamp-land {
+  0% { opacity: 0; transform: scale(2.8) rotate(5deg); }
+  38% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes cfi-cast {
+  0% { opacity: 0.34; transform: translate(calc(var(--u) * 7), calc(var(--u) * 11)); }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes cfi-ink-press {
+  0% { opacity: 0.7; transform: scale(1.05); }
+  100% { opacity: 0.95; transform: none; }
+}
+@keyframes cfi-splat {
+  0% { opacity: 0.95; transform: translate(0, 0) scale(0.3); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * var(--x)), calc(var(--u) * var(--y))) scale(1);
+  }
+}
+@keyframes cfi-shake {
+  0% { transform: none; }
+  12% { transform: translate(calc(var(--u) * -0.9), calc(var(--u) * 1.1)); }
+  28% { transform: translate(calc(var(--u) * 0.8), calc(var(--u) * -0.7)); }
+  44% { transform: translate(calc(var(--u) * -0.55), calc(var(--u) * 0.45)); }
+  62% { transform: translate(calc(var(--u) * 0.32), calc(var(--u) * -0.2)); }
+  80% { transform: translate(calc(var(--u) * -0.12), calc(var(--u) * 0.08)); }
+  100% { transform: none; }
+}
+
+/* the paperclip: arrives, then gets knocked off the page by the stamp */
+@keyframes cfi-clip-in {
+  from { opacity: 0; transform: translateY(calc(var(--u) * -5)) rotate(34deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(8deg); }
+}
+@keyframes cfi-clip-fall {
+  0% {
+    transform: rotate(8deg);
+    animation-timing-function: var(--e-fall);
+  }
+  58% {
+    transform: translate(calc(var(--u) * -3), calc(var(--u) * 116)) rotate(128deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  74% {
+    transform: translate(calc(var(--u) * -3.6), calc(var(--u) * 107)) rotate(150deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translate(calc(var(--u) * -4.2), calc(var(--u) * 116)) rotate(168deg);
+  }
+}
+
+/* ==================================================================================================
+   Skip + reduced motion
+   ================================================================================================== */
+
+.cfi-root[data-skipped] {
+  animation: cfi-skip-out var(--cfi-skip-d) ease-out forwards !important;
+  pointer-events: none;
+}
+
+/* Reduced motion: no travel, no flip, no shake, no flash. The finished frame (letter flat, stamp applied)
+   simply fades in, holds long enough to read, and fades out. Because every base style is the final
+   state, killing the descendant animations is all it takes. */
+.cfi-root[data-motion='reduced'] {
+  animation: cfi-rm var(--cfi-rm-total) linear both;
+}
+.cfi-root[data-motion='reduced'] *,
+.cfi-root[data-motion='reduced'] *::before,
+.cfi-root[data-motion='reduced'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.cfi-root[data-motion='reduced'] .cfi-skip {
+  animation: none !important;
+}
+.cfi-root[data-motion='reduced'] .cfi-letter-wrap {
+  visibility: visible;
+}
+@keyframes cfi-rm {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}

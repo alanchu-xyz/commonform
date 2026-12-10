@@ -35,3 +35,8 @@ All copy (memos, Clerk Pell's lines, supervisor chain, closing lines, shoo lines
 - **Audio:** `src/vendor/commonform-audio.ts` (original procedural engine) behind the adapter `src/audio.ts`. Muted until the Sound button is clicked (`enable()` runs inside the click). Soundtrack chaos = `1 - integrity/100`, so it escalates 0 → .28 → .59 → .91 → 1 across the five stages. Chicken voice = slide-whistle `reject('squeak')`; stamp thud fires on `GovernmentStamp.onImpact`; ASCII transition sounds follow `onPhaseChange`; seal strike triggers the fanfare.
 - **VFX:** `src/vfx/commonform-vfx/` — `GovernmentStamp` (Part D imprint, jolts the arena), `SystemBreakdown` (opens the filing screen), `AsciiTransition` (filing → certificate), `CertificateUnveil` (countersigned by Gerald), then the real certificate.
 - Bonus mini-games from `COMMONFORM-PARALLEL/bonus` are **not** integrated (worker unfinished at time of integration).
+
+## Status (M4): consolidated presentation package integrated
+- `src/intro` (cinematic opening, plays once per tab session, skippable by tap/key, skipped for `?c=` links), `src/certificate` (PNG keepsake export, native share with link/clipboard fallbacks), `src/polish` (visual refinement), `src/presentation` (IntroGate + token mapping).
+- Social preview: `public/og-certificate.png` (index.html points to it).
+- Bonus mini-games: not integrated (unfinished at release time).
