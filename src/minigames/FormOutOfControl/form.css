@@ -1,0 +1,82 @@
+/* Form Out Of Control — state & animation. */
+.frm-piece {
+  cursor: grab;
+  will-change: transform;
+}
+.frm-piece[data-dragging='true'] > :last-child {
+  filter: drop-shadow(7px 11px 0 rgba(23, 18, 14, 0.28));
+}
+.frm-ring {
+  stroke: #b3231b;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 5;
+  opacity: 0;
+}
+.frm-piece[data-target='true'] .frm-ring {
+  opacity: 0.9;
+  animation: cfmg-pulse 1.2s ease-in-out infinite;
+}
+.frm-piece[data-held='true'] .frm-ring {
+  opacity: 1;
+  stroke-dasharray: none;
+  stroke-width: 4;
+  animation: none;
+}
+.frm-hint {
+  stroke: #b3231b;
+  stroke-width: 3.4;
+  stroke-dasharray: 9 6;
+  animation: cfmg-pulse 1s ease-in-out infinite;
+}
+.frm-slot {
+  cursor: pointer;
+  outline: none;
+}
+.frm-slot [data-focus-ring] {
+  display: none;
+}
+.frm-slot:focus-visible [data-focus-ring] {
+  display: block;
+}
+.frm-arcs path {
+  animation: frm-arc 0.9s ease-out both;
+}
+.frm-arcs path:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.frm-arcs path:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes frm-arc {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+.frm-approved {
+  animation: cfmg-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.frm-fly {
+  animation: frm-fly 1.4s cubic-bezier(0.55, -0.35, 0.85, 0.55) both;
+  transform-origin: 400px 240px;
+}
+@keyframes frm-fly {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  18% {
+    transform: translate(-16px, 14px) rotate(-3deg) scale(0.97);
+  }
+  100% {
+    transform: translate(620px, -520px) rotate(28deg) scale(0.12);
+  }
+}

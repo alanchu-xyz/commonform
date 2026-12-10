@@ -1,0 +1,246 @@
+/* Emergency Poultry Incident — animation & state styling. */
+
+/* the Hen ----------------------------------------------------------- */
+.hen-pos {
+  transition: transform 1.5s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.hen-hit {
+  cursor: pointer;
+}
+.hen-flip {
+  transform: scaleX(-1);
+}
+.hen-body,
+.hen-head,
+.hen-legs,
+.hen-wing,
+.hen-badge {
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.25s ease;
+}
+/* sitting: tucked down on the stamp, legs gone */
+.hen-sit .hen-legs {
+  opacity: 0;
+}
+.hen-sit .hen-body,
+.hen-sit .hen-head {
+  transform: translateY(16px);
+}
+.hen-sit .hen-head {
+  animation: hen-doze 4.8s ease-in-out infinite;
+}
+.hen-sit .hen-body {
+  animation: hen-breathe 3.2s ease-in-out infinite;
+  transform-origin: 6px -10px;
+}
+.hen-alert .hen-head {
+  transform: translateY(-6px) rotate(-6deg);
+  transform-origin: -36px -80px;
+}
+.hen-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hen-blink 5.5s infinite;
+}
+.hen-sit .hen-lid {
+  animation: none;
+  transform: scaleY(0.6);
+}
+.hen-walk .hen-body {
+  animation: hen-waddle 0.42s ease-in-out infinite;
+  transform-origin: 6px -10px;
+}
+.hen-walk .hen-head {
+  animation: hen-headbob 0.42s ease-in-out infinite;
+}
+.hen-walk .hen-leg-a {
+  animation: hen-step 0.42s ease-in-out infinite;
+  transform-origin: -12px -20px;
+}
+.hen-walk .hen-leg-b {
+  animation: hen-step 0.42s ease-in-out infinite reverse;
+  transform-origin: 16px -18px;
+}
+.hen-peck .hen-head {
+  animation: hen-peck 0.55s cubic-bezier(0.5, 0, 0.8, 0.5) infinite;
+  transform-origin: -36px -80px;
+}
+.hen-peck .hen-body {
+  animation: hen-peck-body 0.55s cubic-bezier(0.5, 0, 0.8, 0.5) infinite;
+  transform-origin: 6px -10px;
+}
+.hen-salute .hen-wing {
+  transform: rotate(-142deg);
+  transform-origin: -6px -76px;
+  animation: hen-salute 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.hen-salute .hen-head {
+  transform: translateY(-4px);
+}
+.hen-badge {
+  transform-origin: -34px -88px;
+}
+.hen-walk .hen-badge,
+.hen-peck .hen-badge {
+  animation: hen-swing 0.42s ease-in-out infinite;
+}
+
+@keyframes hen-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(0);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+}
+@keyframes hen-doze {
+  50% {
+    transform: translateY(19px) rotate(3deg);
+  }
+}
+@keyframes hen-breathe {
+  50% {
+    transform: translateY(16px) scale(1.012, 1.022);
+  }
+}
+@keyframes hen-waddle {
+  25% {
+    transform: rotate(-3deg) translateY(-3px);
+  }
+  75% {
+    transform: rotate(3deg) translateY(-3px);
+  }
+}
+@keyframes hen-headbob {
+  50% {
+    transform: translate(-5px, 2px);
+  }
+}
+@keyframes hen-step {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes hen-peck {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  45% {
+    transform: translate(-12px, 38px) rotate(-38deg);
+  }
+  60% {
+    transform: translate(-12px, 38px) rotate(-38deg);
+  }
+}
+@keyframes hen-peck-body {
+  45%,
+  60% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes hen-salute {
+  from {
+    transform: rotate(0);
+  }
+}
+@keyframes hen-swing {
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+/* speech bubble, feather puff ---------------------------------------- */
+.poultry-bubble {
+  animation: poultry-pop 0.28s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  transform-box: fill-box;
+  transform-origin: 10% 100%;
+}
+@keyframes poultry-pop {
+  from {
+    transform: translate(-34px, -162px) scale(0.2);
+    opacity: 0;
+  }
+}
+.poultry-puff path {
+  transform-box: fill-box;
+  animation: poultry-feather 0.9s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+.poultry-puff {
+  transform: translate(0, -80px);
+}
+@keyframes poultry-feather {
+  from {
+    transform: rotate(var(--a)) translateX(0) scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(var(--d)) translateY(30px) scale(1);
+    opacity: 0;
+  }
+}
+
+/* desk state --------------------------------------------------------- */
+.poultry-trayglow rect {
+  fill: rgba(179, 35, 27, 0.12);
+  stroke: #b3231b;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.poultry-trayglow[data-hot='true'] rect {
+  opacity: 1;
+  animation: cfmg-pulse 0.7s ease-in-out infinite;
+}
+.poultry-hint {
+  stroke: #b3231b;
+  stroke-width: 3.5;
+  stroke-dasharray: 10 7;
+  animation: cfmg-pulse 1.1s ease-in-out infinite;
+}
+.poultry-sheet,
+.poultry-bait,
+.poultry-stamp {
+  will-change: transform;
+}
+.poultry-sheet[data-dragging='true'] > :last-child,
+.poultry-bait[data-dragging='true'] > :last-child,
+.poultry-stamp[data-dragging='true'] > :last-child {
+  filter: drop-shadow(6px 10px 0 rgba(23, 18, 14, 0.25));
+}
+.poultry-stamp > :last-child {
+  animation: poultry-glint 1.4s ease-in-out infinite;
+}
+@keyframes poultry-glint {
+  50% {
+    filter: drop-shadow(0 0 7px rgba(179, 35, 27, 0.9));
+  }
+}
+.poultry-mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cfmg-slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.poultry-confetti {
+  animation: poultry-fall 2.4s cubic-bezier(0.3, 0.2, 0.7, 1) var(--delay) both;
+}
+@keyframes poultry-fall {
+  from {
+    transform: translate(0, 0) rotate(0);
+  }
+  to {
+    transform: translate(var(--sway), 520px) rotate(540deg);
+  }
+}
+.cfmg-note {
+  font-weight: 400;
+  color: var(--ink-soft);
+}

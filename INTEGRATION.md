@@ -40,3 +40,8 @@ All copy (memos, Clerk Pell's lines, supervisor chain, closing lines, shoo lines
 - `src/intro` (cinematic opening, plays once per tab session, skippable by tap/key, skipped for `?c=` links), `src/certificate` (PNG keepsake export, native share with link/clipboard fallbacks), `src/polish` (visual refinement), `src/presentation` (IntroGate + token mapping).
 - Social preview: `public/og-certificate.png` (index.html points to it).
 - Bonus mini-games: not integrated (unfinished at release time).
+
+## Status (M5): final competition build
+- `src/integration/SurpriseGags.tsx|css`: three one-time-per-session gags (running chicken + Notice 14-B, stapler "emergency", Gerald post-credits), triggered by existing `cf:vfx` / `cf:scene` events; click-through, below `VfxLayer`, plain fade under reduced motion.
+- `src/minigames/` (from `bonus`, tests excluded): the **Emergency Poultry Incident**, offered as an optional, lazy-loaded dialog on the certificate page (`PoultryModal.tsx`); Decline is always visible, Esc closes. The other two games (Emotional Baggage, Form Out Of Control) are not wired in.
+- `mastering/patch/{a,b}` were byte-identical to the current source (nothing to apply); `final/` was empty.

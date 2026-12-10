@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, getCertificate, submitApplication } from './api'
 import type { Certificate } from './api'
 import { VERDICTS, computeScore, serialOf, verdictFor } from './content'
@@ -10,10 +10,13 @@ import * as sfx from './audio'
 import { CLOSING, STAGES } from './story'
 import { Clerk, Memo, ShooCorner, StatusBar, StoryCtx } from './ui'
 import VfxLayer from './integration/VfxLayer'
+import SurpriseGags from './integration/SurpriseGags'
 import { AsciiTransition, CertificateUnveil, SystemBreakdown } from './vfx/commonform-vfx'
 import { vfx } from './integration/vfx'
 import { music } from './integration/music'
 import type { Scene } from './integration/music'
+
+const PoultryGame = lazy(() => import('./minigames/PoultryModal'))
 
 type Step = 'intro' | 'sig' | 'breath' | 'stamp' | 'processing' | 'result' | 'view'
 
@@ -57,6 +60,7 @@ export default function App() {
   const submitted = useRef(-1)
   const requestId = useRef('')
   const [asc, setAsc] = useState(false)
+  const [poultry, setPoultry] = useState(false)
   const [unveil, setUnveil] = useState(false)
   const [brk, setBrk] = useState(false)
   const unveiled = useRef(false)
@@ -206,6 +210,7 @@ export default function App() {
     <StoryCtx.Provider value={story}>
     <div className="page">
       <VfxLayer />
+      <SurpriseGags />
       <SystemBreakdown active={brk} durationMs={2400} intensity={0.6} resolution="FILING RESTORED" onComplete={() => setBrk(false)} />
       <AsciiTransition
         active={asc}
@@ -403,6 +408,11 @@ export default function App() {
                 <button className="btn ghost" onClick={() => window.print()}>
                   Print / save PDF
                 </button>
+                {step === 'result' && !cert.unfiled && (
+                  <button className="btn ghost" onClick={() => setPoultry(true)}>
+                    Emergency Poultry Incident (optional) →
+                  </button>
+                )}
                 <button className="btn ghost" onClick={restart}>
                   {step === 'view' ? 'Apply for your own →' : 'File another application'}
                 </button>
@@ -413,6 +423,11 @@ export default function App() {
           )}
         </div>
 
+        {poultry && (
+          <Suspense fallback={null}>
+            <PoultryGame onClose={() => setPoultry(false)} />
+          </Suspense>
+        )}
         <footer className="foot">
           <span>Form HU-1 (REV. 12-26). Previous editions are obsolete, as are you.</span>
           <span>A comedy. Scores are casual, unverified game results, not a measure of anything real.</span>
