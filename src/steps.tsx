@@ -515,6 +515,37 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
             ⚠ A nearby clerk has just sneezed. Please disregard and continue to breathe.
           </p>
         )}
+        {!final && (
+          <div className="holdwrap">
+              <button
+                className={'btn big hold' + (holding ? ' on' : '')}
+                onPointerDown={(e) => {
+                  e.preventDefault()
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  begin()
+                }}
+                onPointerUp={end}
+                onPointerCancel={end}
+                onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e) => {
+                  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                    e.preventDefault()
+                    begin()
+                  }
+                }}
+                onKeyUp={(e) => {
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault()
+                    end()
+                  }
+                }}
+                onBlur={end}
+                aria-label="Hold to inhale. Press and hold with pointer, or hold Space or Enter."
+              >
+                {holding ? 'Inhaling… release to exhale' : 'Hold to inhale'}
+              </button>
+          </div>
+        )}
         <ol className="tally" aria-label="Recorded breaths">
           {[0, 1, 2].map((i) => (
             <li key={i} className={durs[i] != null ? 'got' : ''}>
@@ -534,44 +565,15 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
       </Item>
       <div className="actions">
         {!final ? (
-          <>
-            <button
-              className={'btn big hold' + (holding ? ' on' : '')}
-              onPointerDown={(e) => {
-                e.preventDefault()
-                e.currentTarget.setPointerCapture(e.pointerId)
-                begin()
-              }}
-              onPointerUp={end}
-              onPointerCancel={end}
-              onContextMenu={(e) => e.preventDefault()}
-              onKeyDown={(e) => {
-                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-                  e.preventDefault()
-                  begin()
-                }
-              }}
-              onKeyUp={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault()
-                  end()
-                }
-              }}
-              onBlur={end}
-              aria-label="Hold to inhale. Press and hold with pointer, or hold Space or Enter."
-            >
-              {holding ? 'Inhaling… release to exhale' : 'Hold to inhale'}
-            </button>
-            <button
-              className="link"
-              onClick={() => {
-                sfx.tick()
-                setFinal({ c2: 60, note: 'Self-declared breathing accepted. Lungs not inspected.' })
-              }}
-            >
-              Request accommodation: I breathe without instruction
-            </button>
-          </>
+          <button
+            className="link"
+            onClick={() => {
+              sfx.tick()
+              setFinal({ c2: 60, note: 'Self-declared breathing accepted. Lungs not inspected.' })
+            }}
+          >
+            Request accommodation: I breathe without instruction
+          </button>
         ) : (
           <button className="btn" onClick={() => onDone(final.c2)}>
             File Part C →

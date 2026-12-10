@@ -185,6 +185,22 @@ h1 em {
   animation: stampin 0.6s 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
+.compact .masthead {
+  padding: 14px 24px 12px;
+}
+.compact h1 {
+  margin-top: 4px;
+  max-width: none;
+  font-size: clamp(1.45rem, 3.6vw, 2.3rem);
+  line-height: 1;
+  padding-right: 11em;
+}
+.holdwrap {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+
 /* ── progress ─────────────────────────────── */
 .progress {
   display: grid;
@@ -510,9 +526,9 @@ h1 em {
 /* ── breath ───────────────────────────────── */
 .lung {
   position: relative;
-  width: min(270px, 74vw);
+  width: min(240px, 66vw);
   aspect-ratio: 1;
-  margin: 22px auto 14px;
+  margin: 16px auto 14px;
 }
 .lung-target {
   position: absolute;
@@ -1166,6 +1182,13 @@ h1 em {
   }
   .masthead {
     padding: 56px 16px 18px;
+  }
+  .compact .masthead {
+    padding: 36px 14px 10px;
+  }
+  .compact h1 {
+    padding-right: 0;
+    font-size: 1.5rem;
   }
   .formno {
     flex-direction: row;

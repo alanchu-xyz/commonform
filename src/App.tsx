@@ -161,7 +161,7 @@ export default function App() {
         </button>
       </header>
 
-      <main className="sheet">
+      <main className={'sheet' + (step === 'intro' ? '' : ' compact')}>
         <div className="masthead">
           <div className="formno" aria-hidden="true">
             <b>FORM HU-1</b>
