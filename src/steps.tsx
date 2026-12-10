@@ -35,13 +35,20 @@ export interface Applicant {
   reason: number
 }
 
+const LINKISH = /(https?|www\.|:\/\/|\.(com|net|org|io|ca|co|me|app|dev|xyz|ly|gg))/i
+export const cleanName = (v: string) =>
+  v.replace(/[^\p{L}\p{N} .'’-]/gu, '').replace(/ {2,}/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '')
+export const nameProblem = (n: string): string | null =>
+  !n ? null : LINKISH.test(n) ? 'No links, please. The Department already has enough leaflets.' : null
+
 export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone: (a: Applicant) => void }) {
   const [name, setName] = useState(initial.name)
   const [isPublic, setPublic] = useState(initial.isPublic)
   const [reason, setReason] = useState(initial.reason)
   const [declared, setDeclared] = useState(false)
   const clean = name.trim()
-  const ok = clean.length > 0 && declared
+  const problem = nameProblem(clean)
+  const ok = clean.length > 0 && declared && !problem
   return (
     <form
       onSubmit={(e) => {
@@ -57,13 +64,20 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
           className="typed name-input"
           value={name}
           maxLength={24}
-          onChange={(e) => setName(e.target.value.replace(/[\u0000-\u001f\u007f]/g, ''))}
+          onChange={(e) => setName(cleanName(e.target.value))}
           placeholder="PRINT CLEARLY"
           autoComplete="nickname"
           aria-label="Applicant name (max 24 characters)"
           required
         />
-        <p className="hint">Maximum 24 characters. The Department has only so much ink.</p>
+        <p className="hint">
+          Use a nickname if you like: this is a game. Letters, numbers, spaces and . ' - only, up to 24 characters.
+        </p>
+        {problem && (
+          <p className="alert" role="alert">
+            {problem}
+          </p>
+        )}
       </Item>
 
       <Item n={2} label="Primary reason for requesting permission to be human">
@@ -81,14 +95,18 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
         </fieldset>
       </Item>
 
-      <Item n={3} label="Public Register (optional)">
+      <Item n={3} label="Public Register (optional, off by default)">
         <label className={'radio' + (isPublic ? ' on' : '')}>
           <input type="checkbox" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} />
           <span className="box" aria-hidden="true">
             {isPublic ? '✕' : ''}
           </span>
-          Show my name on the public leaderboard. Untick to appear as “Anonymous Applicant”.
+          Show my name on the public leaderboard.
         </label>
+        <p className="hint">
+          Off by default. If you leave it off, your result is still counted but appears as “Anonymous Applicant”.
+          Your name always appears on your own certificate and on any link you choose to share.
+        </p>
       </Item>
 
       <Item n={4} label="Declaration">
@@ -602,7 +620,7 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
   const arena = useRef<HTMLDivElement>(null)
   const stampEl = useRef<HTMLDivElement>(null)
   const targetEl = useRef<HTMLDivElement>(null)
-  const sim = useRef({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: false, ox: 0, oy: 0, t: 0, done: false, w: 600, h: 360 })
+  const sim = useRef({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: false, ox: 0, oy: 0, t: 0, done: false, w: 600, h: 360, home: 0, sx: 0, sy: 0, moved: false })
   const [imprint, setImprint] = useState<Imprint | null>(null)
   const [remark, setRemark] = useState('The stamp is heavy and has opinions. Drag it onto the box.')
   const [dragging, setDragging] = useState(false)
@@ -626,6 +644,7 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
       if (!s.x && !s.y) {
         s.x = s.tx = s.w / 2
         s.y = s.ty = s.h - S / 2 - 14
+        s.home = s.y
       }
       s.tx = clamp(s.tx, S / 2, s.w - S / 2)
       s.ty = clamp(s.ty, S / 2, s.h - S / 2)
@@ -701,6 +720,9 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     const r = arena.current!.getBoundingClientRect()
     s.drag = true
+    s.moved = false
+    s.sx = e.clientX
+    s.sy = e.clientY
     s.ox = e.clientX - r.left - s.x
     s.oy = e.clientY - r.top - s.y
     setDragging(true)
@@ -709,9 +731,27 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
   const onMove = (e: React.PointerEvent) => {
     const s = sim.current
     if (!s.drag) return
+    if (!s.moved && Math.hypot(e.clientX - s.sx, e.clientY - s.sy) > 8) s.moved = true
     const r = arena.current!.getBoundingClientRect()
     s.tx = clamp(e.clientX - r.left - s.ox, S / 2, s.w - S / 2)
     s.ty = clamp(e.clientY - r.top - s.oy, S / 2, s.h - S / 2)
+  }
+  // Only a real drag-and-release stamps. A tap, or the browser cancelling the gesture
+  // (scroll takeover, call, system gesture), puts the stamp back instead.
+  const onUp = () => {
+    const s = sim.current
+    if (!s.drag || s.done) return
+    if (s.moved) slam()
+    else cancelDrag('A stamp must be dragged, not merely believed in.')
+  }
+  const cancelDrag = (msg?: string) => {
+    const s = sim.current
+    if (!s.drag || s.done) return
+    s.drag = false
+    s.tx = s.w / 2
+    s.ty = s.home || s.h - S / 2 - 14
+    setDragging(false)
+    if (msg) setRemark(msg)
   }
   const onKey = (e: React.KeyboardEvent) => {
     const s = sim.current
@@ -755,8 +795,9 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
             aria-label="Rubber stamp. Use arrow keys to move it, Enter to stamp."
             onPointerDown={onDown}
             onPointerMove={onMove}
-            onPointerUp={slam}
-            onPointerCancel={slam}
+            onPointerUp={onUp}
+            onPointerCancel={() => cancelDrag('The gesture was interrupted. The stamp has been returned to its drawer.')}
+            onLostPointerCapture={() => cancelDrag()}
             onKeyDown={onKey}
             onContextMenu={(e) => e.preventDefault()}
           >

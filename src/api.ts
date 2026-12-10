@@ -79,8 +79,10 @@ export const submitApplication = (a: {
   c1: number
   c2: number
   c3: number
+  requestId: string
 }) =>
   rpc<Certificate>('submit_application', {
+    p_request_id: a.requestId,
     p_name: a.name,
     p_public: a.isPublic,
     p_reason: a.reason,

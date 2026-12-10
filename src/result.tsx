@@ -154,7 +154,7 @@ export function CertificateView({ cert, image }: { cert: Certificate; image: str
             <small>Date of issue</small>
           </div>
         </div>
-        <p className="cert-fine">*Humanity not guaranteed. Valid until disproven. Not accepted at border crossings, bars, or family dinners.</p>
+        <p className="cert-fine">*Casual game result, unverified and for entertainment only. Humanity not guaranteed. Valid until disproven. Not accepted at border crossings, bars, or family dinners.</p>
         <div className={'seal ' + (cert.unfiled ? 'unfiled' : 'v' + cert.verdict)} aria-hidden="true">
           {cert.unfiled ? 'UNFILED COPY' : v.stamp}
         </div>
@@ -228,7 +228,7 @@ export function Register({ cert, refreshKey }: { cert: Certificate; refreshKey: 
         <span>
           Part E — <span className="band-title">The Public Register</span>
         </span>
-        <span className="band-note">live · real applicants only</span>
+        <span className="band-note">live · casual game results</span>
       </div>
 
       {!cert.unfiled && (
@@ -255,6 +255,11 @@ export function Register({ cert, refreshKey }: { cert: Certificate; refreshKey: 
         </p>
       )}
 
+      <p className="disclaimer">
+        These are casual game results from real submissions. Scores are calculated from what each browser reports, so
+        they are unverified and easy to influence. They are for fun and do not measure any real ability, humanity
+        included.
+      </p>
       {state && (
         <div className="reg-grid">
           <div>
@@ -296,7 +301,7 @@ export function Register({ cert, refreshKey }: { cert: Certificate; refreshKey: 
             <p className="hint">Tick mark shows where you landed.</p>
           </div>
           <div>
-            <h3 className="h3">Most human on file</h3>
+            <h3 className="h3">Highest scores on file</h3>
             {state.board.length === 0 ? (
               <p className="hint">No entries yet.</p>
             ) : (

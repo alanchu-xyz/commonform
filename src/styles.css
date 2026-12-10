@@ -1004,6 +1004,14 @@ h1 em {
 .register > .hint {
   margin: 12px 22px;
 }
+.disclaimer {
+  margin: 8px 22px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--ink);
+  background: var(--paper-2);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
 .reg-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1280,8 +1288,9 @@ h1 em {
     padding: 8px 14px 18px;
   }
   .register .alert,
-  .register > .hint {
-    margin: 12px 14px;
+  .register > .hint,
+  .disclaimer {
+    margin: 12px 14px 0;
   }
   .share + .hint {
     padding: 0 14px 8px;

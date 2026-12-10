@@ -17,11 +17,18 @@ const PARTS: { key: Step[]; letter: string; label: string; title: string }[] = [
   { key: ['processing', 'result', 'view'], letter: 'E', label: 'Determination', title: 'Determination' },
 ]
 
+const newId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+        (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16),
+      )
+
 const sharedId = () => new URLSearchParams(window.location.search).get('c')
 
 export default function App() {
   const [step, setStep] = useState<Step>(sharedId() ? 'view' : 'intro')
-  const [applicant, setApplicant] = useState<Applicant>({ name: '', isPublic: true, reason: 0 })
+  const [applicant, setApplicant] = useState<Applicant>({ name: '', isPublic: false, reason: 0 })
   const [scores, setScores] = useState({ c1: 0, c2: 0, c3: 0 })
   const [sig, setSig] = useState<SigResult>({ c1: 0, image: null, ascii: [] })
   const [cert, setCert] = useState<Certificate | null>(null)
@@ -33,6 +40,7 @@ export default function App() {
   const [copied, setCopied] = useState('')
   const headRef = useRef<HTMLHeadingElement>(null)
   const submitted = useRef(-1)
+  const requestId = useRef('')
   const pending = useRef<Certificate | null>(null)
 
   const go = (s: Step) => {
@@ -69,7 +77,7 @@ export default function App() {
     setReady(false)
     setSubError(null)
     const min = new Promise((r) => setTimeout(r, 2600))
-    submitApplication({ name: applicant.name, isPublic: applicant.isPublic, reason: applicant.reason, ...scores })
+    submitApplication({ name: applicant.name, isPublic: applicant.isPublic, reason: applicant.reason, ...scores, requestId: requestId.current })
       .then(async (c) => {
         await min
         pending.current = c
@@ -78,7 +86,13 @@ export default function App() {
       .catch(async (e: unknown) => {
         await min
         sfx.buzz()
-        setSubError(e instanceof ApiError ? e.message : 'The filing system jammed.')
+        setSubError(
+          e instanceof ApiError
+            ? e.message === 'invalid name'
+              ? 'The register rejected that name (letters, numbers, spaces and . \' - only; no links). Start over with a different one, or take an unfiled copy.'
+              : e.message
+            : 'The filing system jammed.',
+        )
       })
   }, [step, attempt, applicant, scores])
 
@@ -241,6 +255,7 @@ export default function App() {
             <StampStep
               onDone={(c3) => {
                 setScores((s) => ({ ...s, c3 }))
+                requestId.current = newId() // one id per application: retries can never double-file
                 setAttempt((a) => a + 1)
                 go('processing')
               }}
@@ -319,7 +334,7 @@ export default function App() {
 
         <footer className="foot">
           <span>Form HU-1 (REV. 12-26). Previous editions are obsolete, as are you.</span>
-          <span>A comedic work. Scores are for entertainment and kept in a real Supabase register.</span>
+          <span>A comedy. Scores are casual, unverified game results, not a measure of anything real.</span>
         </footer>
       </main>
     </div>
