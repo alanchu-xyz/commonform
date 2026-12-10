@@ -510,11 +510,9 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
             <small>{holding ? 'INHALING' : 'SECONDS'}</small>
           </div>
         </div>
-        {sneeze && (
-          <p className="alert" role="status">
-            ⚠ A nearby clerk has just sneezed. Please disregard and continue to breathe.
-          </p>
-        )}
+        <div className="alert-slot" role="status">
+          {sneeze && <p className="alert">⚠ A nearby clerk has just sneezed. Please disregard and continue to breathe.</p>}
+        </div>
         {!final && (
           <div className="holdwrap">
               <button

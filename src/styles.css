@@ -195,6 +195,13 @@ h1 em {
   line-height: 1;
   padding-right: 11em;
 }
+.alert-slot {
+  min-height: 48px;
+  margin-bottom: 4px;
+}
+.alert-slot .alert {
+  margin: 0;
+}
 .holdwrap {
   display: flex;
   justify-content: center;
@@ -1185,6 +1192,9 @@ h1 em {
   }
   .compact .masthead {
     padding: 36px 14px 10px;
+  }
+  .alert-slot {
+    min-height: 76px;
   }
   .compact h1 {
     padding-right: 0;
