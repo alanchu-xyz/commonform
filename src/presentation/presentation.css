@@ -21,3 +21,23 @@
 @media print {
   .cfi-root { display: none !important; }
 }
+
+/* Optional sound switch over the opening (never delays or skips it) */
+.gate-sound {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  z-index: 10001;
+  min-height: 44px;
+  padding: 0 14px;
+  font: 700 12px/1 var(--label, 'Archivo Narrow', sans-serif);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper, #f5eedc);
+  background: var(--ink, #15171c);
+  border: 2px solid var(--paper, #f5eedc);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.gate-sound small { font-weight: 400; opacity: 0.8; letter-spacing: 0.06em; }
+.gate-sound:focus-visible { outline: 3px solid var(--red, #bf2a24); outline-offset: 2px; }

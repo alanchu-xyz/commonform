@@ -12,6 +12,7 @@ import App from './App'
 import IntroGate from './presentation/IntroGate'
 import { installPolish } from './polish/polish'
 import './polish/commonform-polish.css' // after styles.css, certificate.css (via App) and the intro bridge (via IntroGate)
+import './cf11-refine.css' // CF-11: final refinement, must stay last
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

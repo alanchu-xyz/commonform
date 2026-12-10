@@ -26,7 +26,22 @@ export function attachAmbient() {
   }
 }
 
-export const tick = () => engine.click()
+// CF-11: attachButtonClicks() already clicks on pointerdown for every button/.btn, and several onClick /
+// onSubmit handlers also call tick(), giving an audible double "flam" ~100ms apart. Swallow the second one.
+const BTN = 'button, [role="button"], input[type="button"], input[type="submit"], .btn'
+let lastBtnDown = 0
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    const el = e.target as Element | null
+    if (el && 'closest' in el && el.closest(BTN)) lastBtnDown = performance.now()
+  },
+  true,
+)
+export const tick = () => {
+  if (performance.now() - lastBtnDown < 400) return
+  engine.click()
+}
 export const scratch = () => engine.type()
 export const thunk = () => engine.stamp()
 export const buzz = () => engine.reject('buzzer')
