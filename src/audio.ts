@@ -15,6 +15,7 @@ export function setSound(on: boolean) {
   } catch {
     /* ignore */
   }
+  window.dispatchEvent(new CustomEvent('cf:sound', { detail: { on } }))
   if (on) {
     get()
     tick()
@@ -74,4 +75,9 @@ export const chime = () => {
   tone(660, 0.5, 'triangle', 0.08)
   tone(880, 0.6, 'triangle', 0.08, 0.12)
   tone(1320, 0.8, 'triangle', 0.07, 0.26)
+}
+export const cluck = () => {
+  tone(560, 0.07, 'square', 0.05, 0, 330)
+  tone(500, 0.08, 'square', 0.05, 0.1, 290)
+  tone(420, 0.12, 'square', 0.04, 0.22, 240)
 }

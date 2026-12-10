@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, getCertificate, submitApplication } from './api'
 import type { Certificate } from './api'
 import { VERDICTS, computeScore, verdictFor } from './content'
@@ -6,6 +6,12 @@ import { ApplicantStep, BreathStep, PartBand, SignatureStep, StampStep } from '.
 import type { Applicant, SigResult } from './steps'
 import { CertificateView, LiveStrip, Processing, Register } from './result'
 import * as sfx from './audio'
+import { CLOSING, STAGES } from './story'
+import { Clerk, Memo, ShooCorner, StatusBar, StoryCtx } from './ui'
+import VfxLayer from './integration/VfxLayer'
+import { vfx } from './integration/vfx'
+import { music } from './integration/music'
+import type { Scene } from './integration/music'
 
 type Step = 'intro' | 'sig' | 'breath' | 'stamp' | 'processing' | 'result' | 'view'
 
@@ -41,6 +47,19 @@ export default function App() {
   const headRef = useRef<HTMLHeadingElement>(null)
   const submitted = useRef(-1)
   const requestId = useRef('')
+  const supRef = useRef(0)
+  const [supLevel, setSupLevel] = useState(0)
+  const story = useMemo(
+    () => ({
+      supLevel,
+      ask: () => {
+        supRef.current = Math.min(supRef.current + 1, 5)
+        setSupLevel(supRef.current)
+        return supRef.current
+      },
+    }),
+    [supLevel],
+  )
   const pending = useRef<Certificate | null>(null)
 
   const go = (s: Step) => {
@@ -50,6 +69,14 @@ export default function App() {
 
   useEffect(() => {
     headRef.current?.focus({ preventScroll: true })
+  }, [step])
+
+  /* Integration events for the soundtrack / VFX work (no-ops unless something listens). */
+  useEffect(() => {
+    const scene: Record<Step, Scene> = { intro: 'intro', sig: 'signature', breath: 'breath', stamp: 'stamp', processing: 'filing', result: 'certificate', view: 'certificate' }
+    music.scene(scene[step])
+    vfx('collapse', { integrity: STAGES[PARTS.findIndex((p) => p.key.includes(step))].integrity })
+    if (step === 'result' || step === 'view') vfx('certificate-reveal')
   }, [step])
 
   /* Shared certificate link: ?c=<uuid> */
@@ -76,7 +103,7 @@ export default function App() {
     submitted.current = attempt
     setReady(false)
     setSubError(null)
-    const min = new Promise((r) => setTimeout(r, 2600))
+    const min = new Promise((r) => setTimeout(r, 5400))
     submitApplication({ name: applicant.name, isPublic: applicant.isPublic, reason: applicant.reason, ...scores, requestId: requestId.current })
       .then(async (c) => {
         await min
@@ -157,12 +184,15 @@ export default function App() {
 
   const partIdx = PARTS.findIndex((p) => p.key.includes(step))
   const part = PARTS[partIdx]
+  const stage = STAGES[partIdx]
   const showSheetHead = step !== 'result' && step !== 'view'
 
   return (
+    <StoryCtx.Provider value={story}>
     <div className="page">
+      <VfxLayer />
       <header className="top">
-        <span>Department of Personhood · Bureau of Ordinary Existence</span>
+        <span>{stage.header}</span>
         <button
           className="soundtoggle"
           aria-pressed={sound}
@@ -175,7 +205,7 @@ export default function App() {
         </button>
       </header>
 
-      <main className={'sheet' + (step === 'intro' ? '' : ' compact')}>
+      <main className={'sheet' + (step === 'intro' ? '' : ' compact')} data-collapse={partIdx}>
         <div className="masthead">
           <div className="formno" aria-hidden="true">
             <b>FORM HU-1</b>
@@ -214,10 +244,13 @@ export default function App() {
           ))}
         </ol>
 
+        <StatusBar stage={stage} />
+
         <div className="stage" key={step}>
           {showSheetHead && (
             <>
               <PartBand letter={part.letter} title={part.title} />
+              {step !== 'processing' && <Memo stage={stage} />}
               <h2 className="sr" tabIndex={-1} ref={headRef}>
                 Part {part.letter}: {part.title}
               </h2>
@@ -236,6 +269,7 @@ export default function App() {
           {step === 'sig' && (
             <SignatureStep
               name={applicant.name}
+              reason={applicant.reason}
               onDone={(r) => {
                 setSig(r)
                 setScores((s) => ({ ...s, c1: r.c1 }))
@@ -303,6 +337,12 @@ export default function App() {
                 </h2>
                 <p className="kicker">{step === 'view' ? 'A certificate has been shared with you' : 'Determination: application processed'}</p>
               </div>
+              <Memo stage={stage} />
+              {step === 'result' && (
+                <div className="item clerk-item">
+                  <Clerk text={CLOSING[cert.unfiled ? 'U' : cert.verdict]} />
+                </div>
+              )}
               <CertificateView cert={cert} image={step === 'result' ? sig.image : null} />
               <div className="actions share">
                 {cert.id && (
@@ -327,6 +367,7 @@ export default function App() {
                   {copied}
                 </p>
               )}
+              <ShooCorner />
               <Register cert={cert} refreshKey={cert.id} />
             </>
           )}
@@ -338,5 +379,6 @@ export default function App() {
         </footer>
       </main>
     </div>
+    </StoryCtx.Provider>
   )
 }

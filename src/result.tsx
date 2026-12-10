@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLeaderboard, getStats } from './api'
 import type { Certificate, LeaderRow, Stats } from './api'
 import { ITEMS, REASONS, VERDICTS, finding, permissions, serialOf } from './content'
 import type { VerdictKey } from './content'
 import * as sfx from './audio'
+import Chicken from './integration/Chicken'
+import { vfx } from './integration/vfx'
+import { music } from './integration/music'
+import { ASCII_CHICKEN, SIGNOFF, chickenStatus } from './story'
 
 /* ───────────────────────── ASCII processing screen ───────────────────────── */
 
@@ -39,10 +43,22 @@ export function Processing({
     if (error) return
     const id = setInterval(() => {
       setTick((t) => t + 1)
-      setPct((p) => (ready ? Math.min(100, p + 9) : Math.min(92, p + 1.7)))
+      setPct((p) => (ready ? Math.min(100, p + 6) : Math.min(92, p + 1.15)))
     }, 60)
     return () => clearInterval(id)
   }, [ready, error])
+
+  // Comedic peak 4: the supervisor sign-off reveals the Acting Director.
+  const revealed = useRef(false)
+  useEffect(() => {
+    if (pct >= 45 && !revealed.current && !error) {
+      revealed.current = true
+      vfx('peak', { n: 4 })
+      vfx('chicken-enter', { part: 'E' })
+      music.stinger('peak-4')
+      sfx.cluck()
+    }
+  }, [pct, error])
 
   useEffect(() => {
     if (pct >= 100 && ready && !error) {
@@ -87,6 +103,11 @@ export function Processing({
       {ascii.length > 0 && (
         <pre className="ascii sig-ascii" aria-hidden="true">
           {`  DIGITISING SIGNATURE FOR THE ARCHIVE\n${ascii.slice(0, shown).join('\n')}`}
+        </pre>
+      )}
+      {pct >= 45 && (
+        <pre className="ascii chk-ascii" aria-hidden="true">
+          {`${ASCII_CHICKEN.join('\n')}\n\n${SIGNOFF.slice(0, pct < 56 ? 1 : pct < 68 ? 2 : pct < 80 ? 3 : 4).join('\n')}`}
         </pre>
       )}
     </div>
@@ -141,6 +162,30 @@ export function CertificateView({ cert, image }: { cert: Certificate; image: str
           </p>
           <p>
             <b>Stated motive:</b> {REASONS[cert.reason] ?? REASONS[4]}.
+          </p>
+          <p>
+            <b>Chicken status:</b> {chickenStatus(cert.c3)}.
+          </p>
+        </div>
+
+        <div className="countersign">
+          <Chicken pose="stare" size={64} />
+          <div className="cs-main">
+            <svg viewBox="0 0 160 40" width="160" height="40" aria-hidden="true">
+              <path
+                d="M6 30 L16 8 L22 30 L32 10 M40 30 C 40 12, 56 12, 54 28 C 54 36, 44 36, 46 28 M66 8 L66 32 M66 20 C 76 12, 84 14, 82 24 M92 32 L104 8 L112 32 M100 22 H108 M124 30 C 130 8, 150 14, 138 22 C 150 28, 136 38, 126 32"
+                fill="none"
+                stroke="#1f3fb0"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <small>Countersigned: Gerald, Acting Director (Poultry)</small>
+          </div>
+          <p className="cs-note">
+            Approved under Emergency Poultry Regulation 1, the only regulation still in force, by the Department’s sole
+            remaining signatory.
           </p>
         </div>
 

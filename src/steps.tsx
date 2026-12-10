@@ -2,8 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { REASONS, clamp } from './content'
 import * as sfx from './audio'
-
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import Chicken from './integration/Chicken'
+import { vfx } from './integration/vfx'
+import { music } from './integration/music'
+import { Clerk, reduceMotion, useNudges } from './ui'
+import {
+  BREATH_CHICKEN,
+  BREATH_FINAL_CHICKEN,
+  BREATH_INTRO,
+  CHICKEN_LATE,
+  CHICKEN_MISSED,
+  CHICKEN_ON_TARGET,
+  CHICKEN_STAMPED,
+  DECLARE_QUIP,
+  FIRE_DRILL,
+  PELL_AFTER_SIG,
+  PELL_INTRO,
+  REASON_QUIPS,
+  STAMP_INTRO,
+  VERIFY_LINES,
+  chickenAuthorised,
+  nameQuip,
+  sigIntro,
+} from './story'
 
 export function Item({ n, label, children }: { n: number | string; label: string; children: ReactNode }) {
   return (
@@ -46,6 +67,7 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
   const [isPublic, setPublic] = useState(initial.isPublic)
   const [reason, setReason] = useState(initial.reason)
   const [declared, setDeclared] = useState(false)
+  const [say, setSay] = useState(PELL_INTRO)
   const clean = name.trim()
   const problem = nameProblem(clean)
   const ok = clean.length > 0 && declared && !problem
@@ -59,12 +81,16 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
         }
       }}
     >
+      <div className="item clerk-item">
+        <Clerk text={say} />
+      </div>
       <Item n={1} label="Full legal name, or the name you answer to when addressed in a shop">
         <input
           className="typed name-input"
           value={name}
           maxLength={24}
           onChange={(e) => setName(cleanName(e.target.value))}
+          onBlur={() => clean && !problem && setSay(nameQuip(clean))}
           placeholder="PRINT CLEARLY"
           autoComplete="nickname"
           aria-label="Applicant name (max 24 characters)"
@@ -85,7 +111,15 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
           <legend className="sr">Reason</legend>
           {REASONS.map((r, i) => (
             <label key={r} className={'radio' + (reason === i ? ' on' : '')}>
-              <input type="radio" name="reason" checked={reason === i} onChange={() => setReason(i)} />
+              <input
+                type="radio"
+                name="reason"
+                checked={reason === i}
+                onChange={() => {
+                  setReason(i)
+                  setSay(REASON_QUIPS[i])
+                }}
+              />
               <span className="box" aria-hidden="true">
                 {reason === i ? '✕' : ''}
               </span>
@@ -111,12 +145,20 @@ export function ApplicantStep({ initial, onDone }: { initial: Applicant; onDone:
 
       <Item n={4} label="Declaration">
         <label className={'radio' + (declared ? ' on' : '')}>
-          <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={declared}
+            onChange={(e) => {
+              setDeclared(e.target.checked)
+              if (e.target.checked) setSay(DECLARE_QUIP)
+            }}
+          />
           <span className="box" aria-hidden="true">
             {declared ? '✕' : ''}
           </span>
           I declare, under penalty of mild embarrassment, that I am (a) a person, or (b) a very convincing one.
         </label>
+        <p className="hint">† Any chicken present is not authorised to be present.</p>
       </Item>
 
       <div className="actions">
@@ -200,14 +242,17 @@ export interface SigResult {
   ascii: string[]
 }
 
-export function SignatureStep({ name, onDone }: { name: string; onDone: (r: SigResult) => void }) {
+export function SignatureStep({ name, reason, onDone }: { name: string; reason: number; onDone: (r: SigResult) => void }) {
   const wrap = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
   const strokes = useRef<Pt[][]>([])
   const cur = useRef<Pt[] | null>(null)
   const widthRef = useRef(0)
   const lastScratch = useRef(0)
-  const [remark, setRemark] = useState('Awaiting signature.')
+  const [remark, setRemark] = useState(sigIntro(name, reason))
+  const [pending, setPending] = useState<SigResult | null>(null)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
   const [c1, setC1] = useState<number | null>(null)
   const [mode, setMode] = useState<'draw' | 'type'>('draw')
   const [text, setText] = useState('')
@@ -318,11 +363,32 @@ export function SignatureStep({ name, onDone }: { name: string; onDone: (r: SigR
     sfx.tick()
   }
 
+  useNudges('sig', !pending, setRemark)
+
+  // Comedic peak 1: the verification machine compares your signature with the reference on file.
+  useEffect(() => {
+    if (!pending) return
+    vfx('peak', { n: 1 })
+    vfx('chicken-enter', { part: 'B' })
+    music.stinger('peak-1')
+    setRemark(VERIFY_LINES[0])
+    const t = [
+      window.setTimeout(() => {
+        sfx.cluck()
+        music.stinger('chicken')
+        setRemark(VERIFY_LINES[1])
+      }, 1500),
+      window.setTimeout(() => setRemark(PELL_AFTER_SIG), 3300),
+      window.setTimeout(() => doneRef.current(pending), 4400),
+    ]
+    return () => t.forEach(window.clearTimeout)
+  }, [pending])
+
   const acceptDrawn = () => {
     const c = cv.current
     if (!c || c1 == null) return
     sfx.thunk()
-    onDone({ c1, image: c.toDataURL('image/png'), ascii: toAscii(c) })
+    setPending({ c1, image: c.toDataURL('image/png'), ascii: toAscii(c) })
   }
 
   const acceptTyped = () => {
@@ -339,7 +405,7 @@ export function SignatureStep({ name, onDone }: { name: string; onDone: (r: SigR
     const distinct = new Set(t.toLowerCase()).size
     const score = clamp(Math.round(30 + distinct * 5 + Math.min(t.length, 12) * 1.5), 30, 82)
     sfx.thunk()
-    onDone({ c1: score, image: off.toDataURL('image/png'), ascii: toAscii(off) })
+    setPending({ c1: score, image: off.toDataURL('image/png'), ascii: toAscii(off) })
   }
 
   return (
@@ -384,10 +450,23 @@ export function SignatureStep({ name, onDone }: { name: string; onDone: (r: SigR
             />
           </div>
         )}
-        <p className="clerk" aria-live="polite">
-          <b>Clerk:</b> {remark}
-        </p>
-        {c1 != null && mode === 'draw' && (
+        {pending && (
+          <div className="verify" role="status">
+            <span className="verify-cap" aria-hidden="true">
+              VERIFYING… REFERENCE ON FILE
+            </span>
+            <div className="verify-lane" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <svg key={i} className="print" viewBox="0 0 12 12" style={{ left: `${6 + i * 11}%`, top: i % 2 ? '54%' : '30%', animationDelay: `${0.35 + i * 0.27}s` }}>
+                  <path d="M6 11V4M6 4L2 1.5M6 4L10 1.5M6 4V0.5" fill="none" stroke="#15171c" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              ))}
+              <Chicken pose="walk" size={58} className="verify-chk" />
+            </div>
+          </div>
+        )}
+        <Clerk text={remark} />
+        {c1 != null && mode === 'draw' && !pending && (
           <div className="ref">
             <svg viewBox="0 0 120 36" width="120" height="36" aria-hidden="true">
               <path
@@ -405,7 +484,11 @@ export function SignatureStep({ name, onDone }: { name: string; onDone: (r: SigR
         )}
       </Item>
       <div className="actions">
-        {mode === 'draw' ? (
+        {pending ? (
+          <button className="btn" onClick={() => doneRef.current(pending)}>
+            Move on →
+          </button>
+        ) : mode === 'draw' ? (
           <>
             <button className="btn" onClick={acceptDrawn} disabled={c1 == null}>
               Accept signature →
@@ -450,7 +533,7 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
   const [holding, setHolding] = useState(false)
   const [ms, setMs] = useState(0)
   const [sneeze, setSneeze] = useState(false)
-  const [remark, setRemark] = useState('Awaiting inhalation.')
+  const [remark, setRemark] = useState(BREATH_INTRO)
   const [final, setFinal] = useState<{ c2: number; note: string } | null>(null)
   const dRef = useRef<number[]>([])
   const holdRef = useRef(false)
@@ -494,9 +577,9 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
       const errs = dRef.current.map((x) => Math.abs(x - TARGET))
       const mean = errs.reduce((a, b) => a + b, 0) / 3
       if (Math.max(...errs) < 110) {
-        setFinal({ c2: 52, note: 'Three breaths within a tenth of a second of Regulation 4(b). Lungs are not that good. Flagged: machine-adjacent.' })
+        setFinal({ c2: 52, note: `Three breaths within a tenth of a second of Regulation 4(b). Lungs are not that good. Flagged: machine-adjacent. ${BREATH_FINAL_CHICKEN}` })
       } else {
-        setFinal({ c2: clamp(Math.round(100 - mean / 32), 25, 98), note: `Mean deviation ${(mean / 1000).toFixed(2)} s. Respiration on file.` })
+        setFinal({ c2: clamp(Math.round(100 - mean / 32), 25, 98), note: `Mean deviation ${(mean / 1000).toFixed(2)} s. Respiration on file. ${BREATH_FINAL_CHICKEN}` })
       }
     }
   }, [])
@@ -510,6 +593,22 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
     }
   }, [end])
 
+  useNudges('breath', !final, setRemark)
+
+  // Comedic peak 2: after breath two, a chicken walks into the Respiration Office and breathes along.
+  const chickenIn = durs.length >= 2
+  useEffect(() => {
+    if (durs.length !== 2) return
+    vfx('peak', { n: 2 })
+    vfx('chicken-enter', { part: 'C' })
+    music.stinger('peak-2')
+    const t = window.setTimeout(() => {
+      sfx.cluck()
+      setRemark(BREATH_CHICKEN)
+    }, 1600)
+    return () => window.clearTimeout(t)
+  }, [durs.length])
+
   const scale = holding ? clamp(0.45 + 0.55 * (ms / TARGET), 0.45, 1.4) : 0.45
   const over = holding && ms > TARGET + 600
 
@@ -517,19 +616,17 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
     <>
       <Item n={12} label="Demonstration of respiration">
         <p className="instr">
-          <b>Hold the button to inhale for three seconds.</b> Release to exhale. Repeat three times. Match the dashed
-          ring, as Regulation 4(b) demands, but not so well that anyone becomes suspicious.
+          <b>Hold the button for three seconds to inhale.</b> Release to exhale. Do it three times. Match the dashed
+          ring, but not suspiciously well.
         </p>
         <div className={'lung' + (holding ? ' holding' : '') + (sneeze ? ' shake' : '')}>
           <div className="lung-target" aria-hidden="true" />
           <div className={'lung-fill' + (over ? ' over' : '')} style={{ transform: `scale(${scale})` }} aria-hidden="true" />
+          {chickenIn && <Chicken pose={holding ? 'flap' : 'sit'} size={78} className={'lung-chicken' + (holding ? ' puff' : '')} flip />}
           <div className="lung-read" aria-hidden="true">
             {holding ? (ms / 1000).toFixed(2) : durs.length >= 3 ? 'DONE' : '0.00'}
             <small>{holding ? 'INHALING' : 'SECONDS'}</small>
           </div>
-        </div>
-        <div className="alert-slot" role="status">
-          {sneeze && <p className="alert">⚠ A nearby clerk has just sneezed. Please disregard and continue to breathe.</p>}
         </div>
         {!final && (
           <div className="holdwrap">
@@ -562,6 +659,9 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
               </button>
           </div>
         )}
+        <div className="alert-slot" role="status">
+          {sneeze && <p className="alert">{FIRE_DRILL}</p>}
+        </div>
         <ol className="tally" aria-label="Recorded breaths">
           {[0, 1, 2].map((i) => (
             <li key={i} className={durs[i] != null ? 'got' : ''}>
@@ -570,9 +670,7 @@ export function BreathStep({ onDone }: { onDone: (c2: number) => void }) {
             </li>
           ))}
         </ol>
-        <p className="clerk" aria-live="polite">
-          <b>Clerk:</b> {remark}
-        </p>
+        <Clerk text={remark} />
         {final && (
           <p className="clerk" aria-live="polite">
             <b>Report:</b> {final.note}
@@ -622,15 +720,36 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
   const targetEl = useRef<HTMLDivElement>(null)
   const sim = useRef({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: false, ox: 0, oy: 0, t: 0, done: false, w: 600, h: 360, home: 0, sx: 0, sy: 0, moved: false })
   const [imprint, setImprint] = useState<Imprint | null>(null)
-  const [remark, setRemark] = useState('The stamp is heavy and has opinions. Drag it onto the box.')
+  const [remark, setRemark] = useState(STAMP_INTRO)
   const [dragging, setDragging] = useState(false)
+  const [chicken, setChicken] = useState<'off' | 'target' | 'late'>('off')
+  const chickenRef = useRef<'off' | 'target' | 'late'>('off')
+  const setChk = (m: 'off' | 'target' | 'late') => {
+    chickenRef.current = m
+    setChicken(m)
+  }
+  useNudges('stamp', !imprint, setRemark)
+
+  // Comedic peak 3: the chicken sits on the target box and rides it around the page.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (sim.current.done || chickenRef.current !== 'off') return
+      setChk('target')
+      vfx('peak', { n: 3 })
+      vfx('chicken-enter', { part: 'D' })
+      music.stinger('peak-3')
+      sfx.cluck()
+      setRemark(CHICKEN_ON_TARGET)
+    }, 2600)
+    return () => window.clearTimeout(t)
+  }, [])
 
   const targetPos = (t: number) => {
     const s = sim.current
     const still = reduceMotion()
     return {
       x: s.w / 2 + (still ? 0 : Math.sin(t * 0.0011) * (s.w / 2 - TW / 2 - 14)),
-      y: s.h * 0.34 + (still ? 0 : Math.sin(t * 0.0017 + 1) * (s.h * 0.16)),
+      y: s.h * 0.42 + (still ? 0 : Math.sin(t * 0.0017 + 1) * (s.h * 0.14)),
     }
   }
 
@@ -700,15 +819,30 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
     const c3 = clamp(Math.round(100 - dn * 0.5), 8, 100)
     const text = inside ? 'APPROVED' : dn < 130 ? 'APPROVED, ROUGHLY' : 'APPROVED (OF SOMETHING)'
     setImprint({ x: s.x, y: by, rot: (Math.random() - 0.5) * 12, text, c3, inside })
-    setRemark(
+    const base =
       dn < 25
         ? 'Dead centre. Nobody is this good. Flagged for review, then approved.'
         : inside
           ? 'Inside the box. The Department is reluctantly impressed.'
           : dn < 130
             ? 'Close enough to be mistaken for intent.'
-            : `The stamp landed ${Math.round(dn / 3.78)} mm from the box. The paper has been informed.`,
-    )
+            : `The stamp landed ${Math.round(dn / 3.78)} mm from the box. The paper has been informed.`
+    if (chickenRef.current === 'target') {
+      setRemark(`${base} ${chickenAuthorised(c3) ? CHICKEN_STAMPED : CHICKEN_MISSED}`)
+    } else {
+      // stamped before the chicken arrived: it walks across the imprint instead
+      setRemark(base)
+      window.setTimeout(() => {
+        setChk('late')
+        vfx('peak', { n: 3 })
+        vfx('chicken-enter', { part: 'D' })
+        music.stinger('peak-3')
+        sfx.cluck()
+        setRemark(`${base} ${CHICKEN_LATE}`)
+      }, 900)
+    }
+    vfx('stamp-impact', { inside, x: s.x, y: by })
+    music.stinger('stamp')
     sfx.thunk()
     if (navigator.vibrate) navigator.vibrate(30)
   }
@@ -768,17 +902,20 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
 
   return (
     <>
-      <Item n={19} label="Application of the Department stamp to your own application">
+      <Item n={19} label="Application of the official stamp">
         <p className="instr">
-          <b>Drag the stamp onto the dashed box and let go.</b> The box is shy and drifts. The stamp is heavy and
-          lags behind you. One impression is issued per applicant. Keyboard: focus the stamp, steer with arrow keys,
-          press Enter to stamp.
+          <b>Drag the stamp onto the dashed box and let go.</b> The box drifts; the stamp lags. One impression per
+          applicant. <span className="kbd-hint">Keyboard: focus the stamp, steer with arrow keys, press Enter to stamp.</span>
         </p>
         <div className={'arena' + (imprint ? ' stamped' : '')} ref={arena}>
-          <div className="target" ref={targetEl} aria-hidden="true">
-            <span>OFFICIAL USE ONLY</span>
-            <small>STAMP HERE</small>
+          <div className={'target' + (chicken === 'target' ? ' has-chicken' : '')} ref={targetEl} aria-hidden="true">
+            <span>{chicken === 'target' ? 'CHICKEN USE ONLY' : 'OFFICIAL USE ONLY'}</span>
+            <small>{chicken === 'target' ? 'STAMP HERE (REGARDLESS)' : 'STAMP HERE'}</small>
+            {chicken === 'target' && <Chicken pose={imprint ? 'flap' : 'sit'} size={62} className="target-chk" />}
           </div>
+          {chicken === 'late' && imprint && (
+            <Chicken pose="walk" size={64} className="late-chk" style={{ top: imprint.y - 40 }} />
+          )}
           {imprint && (
             <div
               className={'imprint' + (imprint.inside ? ' in' : '')}
@@ -808,9 +945,7 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
             </span>
           </div>
         </div>
-        <p className="clerk" aria-live="polite">
-          <b>Clerk:</b> {remark}
-        </p>
+        <Clerk text={remark} />
       </Item>
       <div className="actions">
         {imprint ? (

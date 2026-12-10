@@ -1325,3 +1325,551 @@ h1 em {
     animation: none !important;
   }
 }
+
+/* ══ Story: collapse of the Department ═══════════════════════════════ */
+.clerk-item {
+  padding: 14px 22px 8px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.clerk-panel {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+.clerk-panel .clerk {
+  flex: 1;
+  margin: 0;
+}
+.link.small {
+  flex: none;
+  font-size: 0.78rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.clerk-item .clerk {
+  min-height: 2.6em;
+}
+.memo-no {
+  display: none;
+}
+.dagger {
+  color: var(--red);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 6px 20px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.status b {
+  font-weight: 700;
+}
+.integrity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.integrity-bar {
+  display: inline-block;
+  width: 110px;
+  height: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+.integrity-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.9s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.integrity-bar.low i {
+  background: var(--red);
+}
+
+.memo {
+  display: flex;
+  margin: 16px 22px 0;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: 4px 4px 0 var(--faint);
+  transform: rotate(-0.35deg);
+}
+.memo-tab {
+  flex: none;
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+}
+.memo-tab b {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  letter-spacing: 0;
+  margin-top: 2px;
+}
+.memo-body {
+  padding: 8px 14px 10px;
+}
+.memo-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--ink);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.memo-text {
+  margin: 0;
+  font-family: var(--type);
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+/* the sheet gets worse as the Department does */
+.sheet::after {
+  content: '';
+  position: absolute;
+  top: 120px;
+  right: 9%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 0 solid rgba(21, 23, 28, 0.07);
+}
+.sheet[data-collapse='2']::after,
+.sheet[data-collapse='3']::after,
+.sheet[data-collapse='4']::after {
+  width: 130px;
+  height: 130px;
+  border-width: 7px;
+}
+.sheet[data-collapse='3']::after,
+.sheet[data-collapse='4']::after {
+  width: 190px;
+  height: 190px;
+  top: 150px;
+  right: 4%;
+}
+.sheet[data-collapse='1'] .progress {
+  transform: rotate(0.1deg);
+}
+.sheet[data-collapse='2'] .band,
+.sheet[data-collapse='3'] .band {
+  transform: rotate(-0.2deg);
+  transform-origin: left center;
+}
+.sheet[data-collapse='3'] .memo,
+.sheet[data-collapse='4'] .memo {
+  transform: rotate(-0.8deg);
+}
+.sheet[data-collapse='3'] h1 em,
+.sheet[data-collapse='4'] h1 em {
+  text-decoration: line-through 4px var(--blue);
+}
+.sheet[data-collapse='3'] h1 em::after,
+.sheet[data-collapse='4'] h1 em::after {
+  display: inline-block;
+  text-decoration: none;
+  font-family: var(--type);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.32em;
+  letter-spacing: 0;
+  color: var(--blue);
+  vertical-align: super;
+  margin-left: 0.3em;
+}
+.sheet[data-collapse='3'] h1 em::after {
+  content: '(optional)';
+}
+.sheet[data-collapse='4'] h1 em::after {
+  content: '(not applicable)';
+}
+
+/* ══ Chicken (placeholder art; poses are CSS-only) ═══════════════════ */
+.chk {
+  overflow: visible;
+  display: block;
+}
+.chk-idle .chk-body {
+  animation: chkbreathe 2.6s ease-in-out infinite;
+  transform-origin: 40px 60px;
+}
+.chk-walk .chk-body {
+  animation: chkbob 0.3s ease-in-out infinite alternate;
+}
+.chk-walk .l1 {
+  animation: legswing 0.3s ease-in-out infinite alternate;
+  transform-origin: 34px 60px;
+}
+.chk-walk .l2 {
+  animation: legswing 0.3s ease-in-out infinite alternate-reverse;
+  transform-origin: 47px 60px;
+}
+.chk-peck .chk-head {
+  animation: chkpeck 0.7s ease-in infinite;
+  transform-origin: 56px 40px;
+}
+.chk-sit .chk-legs {
+  display: none;
+}
+.chk-sit .chk-body {
+  transform: translateY(10px);
+}
+.chk-flap .chk-body {
+  animation: chkhop 0.22s ease-out infinite alternate;
+}
+.chk-flap .chk-wing {
+  animation: chkflap 0.12s ease-in-out infinite alternate;
+  transform-origin: 30px 46px;
+}
+.chk-stare .chk-head {
+  transform: rotate(-7deg);
+  transform-origin: 56px 40px;
+}
+@keyframes chkbreathe {
+  50% {
+    transform: scale(1.025);
+  }
+}
+@keyframes chkbob {
+  to {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes legswing {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+@keyframes chkpeck {
+  50% {
+    transform: rotate(30deg) translateY(2px);
+  }
+}
+@keyframes chkhop {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes chkflap {
+  to {
+    transform: rotate(-32deg);
+  }
+}
+
+/* Peak 1 — the verification strip */
+.verify {
+  margin-top: 12px;
+  border: 1.5px dashed var(--ink);
+  background: var(--paper-2);
+}
+.verify-cap {
+  display: block;
+  padding: 4px 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+  border-bottom: 1px dashed var(--ink);
+}
+.verify-lane {
+  position: relative;
+  height: 88px;
+  overflow: hidden;
+}
+.verify-chk {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  animation: strut 2.6s linear both;
+}
+.late-chk {
+  position: absolute;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  animation: strut 2.4s linear both;
+}
+@keyframes strut {
+  from {
+    left: -70px;
+  }
+  to {
+    left: calc(100% - 20px);
+  }
+}
+.print {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  animation: printin 0.15s forwards;
+}
+@keyframes printin {
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* Peak 2 — chicken breathes along */
+.lung-chicken {
+  position: absolute;
+  right: -46px;
+  bottom: -6px;
+  z-index: 2;
+  transition: scale 0.3s, translate 0.3s;
+}
+.lung-chicken.puff {
+  scale: 1.18;
+  translate: 0 -5px;
+}
+
+/* Peak 3 — chicken takes the target */
+.target.has-chicken {
+  background: var(--paper);
+}
+.target-chk {
+  position: absolute;
+  top: -56px;
+  left: 50%;
+  margin-left: -31px;
+}
+
+/* Peak 4 — ASCII supervisor sign-off */
+.chk-ascii {
+  color: var(--red);
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--ink);
+}
+
+/* Certificate countersignature */
+.countersign {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  gap: 4px 14px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--ink);
+  text-align: left;
+}
+.cs-main small {
+  display: block;
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1.5px solid var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.cs-note {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-family: var(--type);
+  font-size: 0.82rem;
+}
+
+/* Optional extended play */
+.shoo {
+  margin: 16px 22px 0;
+  border: 1.5px dashed var(--ink);
+  background: var(--paper-2);
+}
+.shoo summary {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.shoo .clerk {
+  margin: 6px 12px 10px;
+  min-height: 2.6em;
+}
+.shoo-pen {
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+  border-top: 1px dashed var(--ink);
+  background-image: linear-gradient(var(--faint) 1px, transparent 1px);
+  background-size: 100% 24px;
+}
+.shoo-chk {
+  position: absolute;
+  bottom: 4px;
+  margin-left: -32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: left 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.shoo-count {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+
+@media (max-width: 720px) {
+  .clerk-item {
+    padding: 12px 14px 6px;
+  }
+  .clerk-panel {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .status {
+    padding: 6px 14px;
+    font-size: 10.5px;
+  }
+  .integrity-bar {
+    width: 80px;
+  }
+  .memo {
+    margin: 12px 10px 0;
+  }
+  .memo-tab {
+    width: 46px;
+    font-size: 9px;
+  }
+  .lung-chicken {
+    right: -30px;
+    scale: 0.85;
+  }
+  .lung-chicken.puff {
+    scale: 1;
+  }
+  .shoo {
+    margin: 14px 10px 0;
+  }
+  .countersign {
+    grid-template-columns: auto 1fr;
+  }
+  .sheet[data-collapse='3'] h1 em::after,
+  .sheet[data-collapse='4'] h1 em::after {
+    display: none;
+  }
+}
+@media print {
+  .memo,
+  .status,
+  .shoo {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .compact .masthead {
+    padding: 34px 14px 8px;
+  }
+  .compact h1 {
+    font-size: 1.1rem;
+    line-height: 1.1;
+  }
+  .compact .formno {
+    padding: 6px 12px;
+  }
+  .status {
+    padding: 4px 14px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .int-lab {
+    display: none;
+  }
+  .integrity-bar {
+    width: 64px;
+    height: 8px;
+  }
+  .memo {
+    margin: 10px 10px 0;
+    transform: none !important;
+  }
+  .memo-tab {
+    display: none;
+  }
+  .memo-no {
+    display: inline;
+    color: var(--red);
+  }
+  .memo-head {
+    font-size: 9.5px;
+    margin-bottom: 4px;
+  }
+  .memo-text {
+    font-size: 0.82rem;
+    line-height: 1.32;
+  }
+  .compact .band {
+    padding: 6px 14px;
+    font-size: 11.5px;
+  }
+  .compact .item {
+    padding-top: 28px;
+  }
+  .compact .instr {
+    font-size: 0.92rem;
+    margin-bottom: 8px;
+  }
+  .lung {
+    width: min(190px, 52vw);
+    margin: 10px auto 10px;
+  }
+  .lung-read {
+    font-size: 1.7rem;
+  }
+  .btn.big {
+    min-height: 58px;
+  }
+  .alert-slot {
+    min-height: 0;
+    margin: 0;
+  }
+  .alert-slot .alert {
+    margin: 8px 0 0;
+    font-size: 0.88rem;
+  }
+  .arena {
+    height: 290px;
+  }
+  .sheet::after {
+    display: none;
+  }
+  .clerk {
+    min-height: 2.4em;
+    font-size: 0.95rem;
+  }
+  .holdwrap {
+    margin: 2px 0 10px;
+  }
+}
+@media (pointer: coarse) {
+  .kbd-hint {
+    display: none;
+  }
+}
