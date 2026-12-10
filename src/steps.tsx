@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { REASONS, clamp } from './content'
 import * as sfx from './audio'
 import Chicken from './integration/Chicken'
+import { GovernmentStamp } from './vfx/commonform-vfx'
 import { vfx } from './integration/vfx'
 import { music } from './integration/music'
 import { Clerk, reduceMotion, useNudges } from './ui'
@@ -841,10 +842,7 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
         setRemark(`${base} ${CHICKEN_LATE}`)
       }, 900)
     }
-    vfx('stamp-impact', { inside, x: s.x, y: by })
-    music.stinger('stamp')
-    sfx.thunk()
-    if (navigator.vibrate) navigator.vibrate(30)
+    // sound, vfx event and haptics fire on the stamp's visual impact (GovernmentStamp.onImpact)
   }
 
   const onDown = (e: React.PointerEvent) => {
@@ -907,7 +905,7 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
           <b>Drag the stamp onto the dashed box and let go.</b> The box drifts; the stamp lags. One impression per
           applicant. <span className="kbd-hint">Keyboard: focus the stamp, steer with arrow keys, press Enter to stamp.</span>
         </p>
-        <div className={'arena' + (imprint ? ' stamped' : '')} ref={arena}>
+        <div className="arena" ref={arena}>
           <div className={'target' + (chicken === 'target' ? ' has-chicken' : '')} ref={targetEl} aria-hidden="true">
             <span>{chicken === 'target' ? 'CHICKEN USE ONLY' : 'OFFICIAL USE ONLY'}</span>
             <small>{chicken === 'target' ? 'STAMP HERE (REGARDLESS)' : 'STAMP HERE'}</small>
@@ -917,11 +915,22 @@ export function StampStep({ onDone }: { onDone: (c3: number) => void }) {
             <Chicken pose="walk" size={64} className="late-chk" style={{ top: imprint.y - 40 }} />
           )}
           {imprint && (
-            <div
-              className={'imprint' + (imprint.inside ? ' in' : '')}
-              style={{ left: imprint.x, top: imprint.y, ['--rot' as string]: `${imprint.rot}deg` }}
-            >
-              {imprint.text}
+            <div className="imprint-wrap" style={{ left: imprint.x, top: imprint.y }}>
+              <GovernmentStamp
+                play
+                text={imprint.text}
+                tone="red"
+                shape="rect"
+                rotation={imprint.rot}
+                size={imprint.text.length > 12 ? 230 : 150}
+                joltTarget={arena}
+                onImpact={() => {
+                  sfx.thunk()
+                  vfx('stamp-impact', { inside: imprint.inside, x: imprint.x, y: imprint.y })
+                  music.stinger('stamp')
+                  if (navigator.vibrate) navigator.vibrate(30)
+                }}
+              />
             </div>
           )}
           <div

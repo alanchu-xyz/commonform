@@ -712,6 +712,12 @@ h1 em {
   transform: scaleX(-1);
   font-size: 0.9rem;
 }
+.imprint-wrap {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 .imprint {
   position: absolute;
   z-index: 2;

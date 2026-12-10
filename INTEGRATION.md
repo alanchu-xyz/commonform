@@ -30,3 +30,8 @@ window.addEventListener('cf:sound',   e => e.detail /* { on } */)
 4. **ASCII supervisor sign-off** — the Acting Director is revealed as Gerald (`Processing` in `result.tsx`), then countersigns the certificate
 
 All copy (memos, Clerk Pell's lines, supervisor chain, closing lines, shoo lines) is in `src/story.ts`.
+
+## Status (M3): integrated
+- **Audio:** `src/vendor/commonform-audio.ts` (original procedural engine) behind the adapter `src/audio.ts`. Muted until the Sound button is clicked (`enable()` runs inside the click). Soundtrack chaos = `1 - integrity/100`, so it escalates 0 → .28 → .59 → .91 → 1 across the five stages. Chicken voice = slide-whistle `reject('squeak')`; stamp thud fires on `GovernmentStamp.onImpact`; ASCII transition sounds follow `onPhaseChange`; seal strike triggers the fanfare.
+- **VFX:** `src/vfx/commonform-vfx/` — `GovernmentStamp` (Part D imprint, jolts the arena), `SystemBreakdown` (opens the filing screen), `AsciiTransition` (filing → certificate), `CertificateUnveil` (countersigned by Gerald), then the real certificate.
+- Bonus mini-games from `COMMONFORM-PARALLEL/bonus` are **not** integrated (worker unfinished at time of integration).

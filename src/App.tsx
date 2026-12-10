@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, getCertificate, submitApplication } from './api'
 import type { Certificate } from './api'
-import { VERDICTS, computeScore, verdictFor } from './content'
+import { VERDICTS, computeScore, serialOf, verdictFor } from './content'
 import { ApplicantStep, BreathStep, PartBand, SignatureStep, StampStep } from './steps'
 import type { Applicant, SigResult } from './steps'
 import { CertificateView, LiveStrip, Processing, Register } from './result'
@@ -9,6 +9,7 @@ import * as sfx from './audio'
 import { CLOSING, STAGES } from './story'
 import { Clerk, Memo, ShooCorner, StatusBar, StoryCtx } from './ui'
 import VfxLayer from './integration/VfxLayer'
+import { AsciiTransition, CertificateUnveil, SystemBreakdown } from './vfx/commonform-vfx'
 import { vfx } from './integration/vfx'
 import { music } from './integration/music'
 import type { Scene } from './integration/music'
@@ -43,10 +44,22 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
   const [viewState, setViewState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading')
   const [sound, setSound] = useState(sfx.soundOn())
+  useEffect(() => {
+    const off = sfx.onSoundChange(setSound)
+    const detach = sfx.attachAmbient()
+    return () => {
+      off()
+      detach()
+    }
+  }, [])
   const [copied, setCopied] = useState('')
   const headRef = useRef<HTMLHeadingElement>(null)
   const submitted = useRef(-1)
   const requestId = useRef('')
+  const [asc, setAsc] = useState(false)
+  const [unveil, setUnveil] = useState(false)
+  const [brk, setBrk] = useState(false)
+  const unveiled = useRef(false)
   const supRef = useRef(0)
   const [supLevel, setSupLevel] = useState(0)
   const story = useMemo(
@@ -71,11 +84,35 @@ export default function App() {
     headRef.current?.focus({ preventScroll: true })
   }, [step])
 
+  /* Story events -> original audio engine (no-ops while muted). */
+  useEffect(() => {
+    const onStinger = (e: Event) => {
+      const n = (e as CustomEvent).detail.name as string
+      if (n === 'peak-1') sfx.chime()
+      else if (n === 'peak-2' || n === 'peak-3' || n === 'chicken') sfx.cluck()
+      else if (n === 'peak-4') sfx.audio.carriage()
+    }
+    window.addEventListener('cf:stinger', onStinger)
+    return () => window.removeEventListener('cf:stinger', onStinger)
+  }, [])
+
+  // the filing screen opens with the system falling over; the certificate is unveiled on arrival
+  useEffect(() => {
+    if (step === 'processing') setBrk(true)
+    if (step === 'result' && cert && !cert.unfiled && !unveiled.current) {
+      unveiled.current = true
+      const t = window.setTimeout(() => setUnveil(true), 350)
+      return () => window.clearTimeout(t)
+    }
+  }, [step, cert])
+
   /* Integration events for the soundtrack / VFX work (no-ops unless something listens). */
   useEffect(() => {
     const scene: Record<Step, Scene> = { intro: 'intro', sig: 'signature', breath: 'breath', stamp: 'stamp', processing: 'filing', result: 'certificate', view: 'certificate' }
     music.scene(scene[step])
-    vfx('collapse', { integrity: STAGES[PARTS.findIndex((p) => p.key.includes(step))].integrity })
+    const integrity = STAGES[PARTS.findIndex((p) => p.key.includes(step))].integrity
+    vfx('collapse', { integrity })
+    sfx.setChaos(1 - integrity / 100) // soundtrack escalates with the Department's collapse
     if (step === 'result' || step === 'view') vfx('certificate-reveal')
   }, [step])
 
@@ -123,11 +160,9 @@ export default function App() {
       })
   }, [step, attempt, applicant, scores])
 
+  // processing -> certificate goes through the ASCII transition; the page swaps at its black midpoint
   const finished = useCallback(() => {
-    if (pending.current) {
-      setCert(pending.current)
-      go('result')
-    }
+    if (pending.current) setAsc(true)
   }, [])
 
   const unfiled = () => {
@@ -151,6 +186,8 @@ export default function App() {
   const restart = () => {
     if (sharedId()) window.history.replaceState(null, '', window.location.pathname)
     pending.current = null
+    unveiled.current = false
+    setUnveil(false)
     submitted.current = -1
     setCert(null)
     setSig({ c1: 0, image: null, ascii: [] })
@@ -191,14 +228,53 @@ export default function App() {
     <StoryCtx.Provider value={story}>
     <div className="page">
       <VfxLayer />
+      <SystemBreakdown active={brk} durationMs={2400} intensity={0.6} resolution="FILING RESTORED" onComplete={() => setBrk(false)} />
+      <AsciiTransition
+        active={asc}
+        caption="DETERMINATION ISSUED. PLEASE REMAIN CALM"
+        consumeMs={650}
+        holdMs={200}
+        revealMs={650}
+        onPhaseChange={(p) => {
+          if (p === 'consume') sfx.audio.ascii('in')
+          else if (p === 'reveal') sfx.audio.ascii('out')
+        }}
+        onMidpoint={() => {
+          if (pending.current) {
+            setCert(pending.current)
+            go('result')
+          }
+        }}
+        onComplete={() => setAsc(false)}
+      />
+      {cert && step === 'result' && !cert.unfiled && (
+        <CertificateUnveil
+          open={unveil}
+          holderName={cert.name}
+          certificateNo={serialOf(cert)}
+          title="Permission to Be Human"
+          department="Department of Personhood"
+          signatory="Gerald, Acting Director (Poultry)"
+          stampText={VERDICTS[cert.verdict].stamp.replace(' ', '\n')}
+          onStampImpact={() => {
+            sfx.thunk()
+            sfx.audio.approve()
+          }}
+          onDismiss={() => setUnveil(false)}
+          actions={
+            <button className="btn" onClick={() => setUnveil(false)}>
+              View my certificate →
+            </button>
+          }
+        />
+      )}
       <header className="top">
         <span>{stage.header}</span>
         <button
           className="soundtoggle"
           aria-pressed={sound}
           onClick={() => {
-            sfx.setSound(!sound)
-            setSound(!sound)
+            void sfx.toggleSound()
           }}
         >
           Sound: {sound ? 'On' : 'Off'}
