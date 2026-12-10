@@ -1,0 +1,327 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError, getCertificate, submitApplication } from './api'
+import type { Certificate } from './api'
+import { VERDICTS, computeScore, verdictFor } from './content'
+import { ApplicantStep, BreathStep, PartBand, SignatureStep, StampStep } from './steps'
+import type { Applicant, SigResult } from './steps'
+import { CertificateView, LiveStrip, Processing, Register } from './result'
+import * as sfx from './audio'
+
+type Step = 'intro' | 'sig' | 'breath' | 'stamp' | 'processing' | 'result' | 'view'
+
+const PARTS: { key: Step[]; letter: string; label: string; title: string }[] = [
+  { key: ['intro'], letter: 'A', label: 'Applicant', title: 'Applicant Particulars' },
+  { key: ['sig'], letter: 'B', label: 'Signature', title: 'Verification of Signature' },
+  { key: ['breath'], letter: 'C', label: 'Respiration', title: 'Demonstration of Respiration' },
+  { key: ['stamp'], letter: 'D', label: 'Stamp', title: 'Application of Official Stamp' },
+  { key: ['processing', 'result', 'view'], letter: 'E', label: 'Determination', title: 'Determination' },
+]
+
+const sharedId = () => new URLSearchParams(window.location.search).get('c')
+
+export default function App() {
+  const [step, setStep] = useState<Step>(sharedId() ? 'view' : 'intro')
+  const [applicant, setApplicant] = useState<Applicant>({ name: '', isPublic: true, reason: 0 })
+  const [scores, setScores] = useState({ c1: 0, c2: 0, c3: 0 })
+  const [sig, setSig] = useState<SigResult>({ c1: 0, image: null, ascii: [] })
+  const [cert, setCert] = useState<Certificate | null>(null)
+  const [ready, setReady] = useState(false)
+  const [subError, setSubError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [viewState, setViewState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading')
+  const [sound, setSound] = useState(sfx.soundOn())
+  const [copied, setCopied] = useState('')
+  const headRef = useRef<HTMLHeadingElement>(null)
+  const submitted = useRef(-1)
+  const pending = useRef<Certificate | null>(null)
+
+  const go = (s: Step) => {
+    setStep(s)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }
+
+  useEffect(() => {
+    headRef.current?.focus({ preventScroll: true })
+  }, [step])
+
+  /* Shared certificate link: ?c=<uuid> */
+  useEffect(() => {
+    const id = sharedId()
+    if (!id) return
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      setViewState('missing')
+      return
+    }
+    getCertificate(id)
+      .then((c) => {
+        if (c) {
+          setCert(c)
+          setViewState('ok')
+        } else setViewState('missing')
+      })
+      .catch(() => setViewState('error'))
+  }, [])
+
+  /* File the application when entering the processing step (once per attempt). */
+  useEffect(() => {
+    if (step !== 'processing' || submitted.current === attempt) return
+    submitted.current = attempt
+    setReady(false)
+    setSubError(null)
+    const min = new Promise((r) => setTimeout(r, 2600))
+    submitApplication({ name: applicant.name, isPublic: applicant.isPublic, reason: applicant.reason, ...scores })
+      .then(async (c) => {
+        await min
+        pending.current = c
+        setReady(true)
+      })
+      .catch(async (e: unknown) => {
+        await min
+        sfx.buzz()
+        setSubError(e instanceof ApiError ? e.message : 'The filing system jammed.')
+      })
+  }, [step, attempt, applicant, scores])
+
+  const finished = useCallback(() => {
+    if (pending.current) {
+      setCert(pending.current)
+      go('result')
+    }
+  }, [])
+
+  const unfiled = () => {
+    const score = computeScore(scores.c1, scores.c2, scores.c3)
+    setCert({
+      id: null,
+      seq: null,
+      created_at: new Date().toISOString(),
+      name: applicant.name,
+      reason: applicant.reason,
+      ...scores,
+      score,
+      verdict: verdictFor(score),
+      total: 0,
+      beaten: 0,
+      unfiled: true,
+    })
+    go('result')
+  }
+
+  const restart = () => {
+    if (sharedId()) window.history.replaceState(null, '', window.location.pathname)
+    pending.current = null
+    submitted.current = -1
+    setCert(null)
+    setSig({ c1: 0, image: null, ascii: [] })
+    setScores({ c1: 0, c2: 0, c3: 0 })
+    setAttempt((a) => a + 1)
+    setViewState('loading')
+    go('intro')
+  }
+
+  const link = cert?.id ? `${window.location.origin}/?c=${cert.id}` : ''
+  const shareText = cert ? `I have been granted “${VERDICTS[cert.verdict].title}” (${cert.score}/100) by the Department of Personhood.` : ''
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied('Link copied. Hand it to a witness.')
+    } catch {
+      setCopied(link)
+    }
+  }
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'My Certificate of Permission to Be Human', text: shareText, url: link })
+        return
+      } catch {
+        /* cancelled */
+      }
+    }
+    void copy()
+  }
+
+  const partIdx = PARTS.findIndex((p) => p.key.includes(step))
+  const part = PARTS[partIdx]
+  const showSheetHead = step !== 'result' && step !== 'view'
+
+  return (
+    <div className="page">
+      <header className="top">
+        <span>Department of Personhood · Bureau of Ordinary Existence</span>
+        <button
+          className="soundtoggle"
+          aria-pressed={sound}
+          onClick={() => {
+            sfx.setSound(!sound)
+            setSound(!sound)
+          }}
+        >
+          Sound: {sound ? 'On' : 'Off'}
+        </button>
+      </header>
+
+      <main className="sheet">
+        <div className="masthead">
+          <div className="formno" aria-hidden="true">
+            <b>FORM HU-1</b>
+            <span>REV. 12-26</span>
+            <span>Cat. No. 0000-HUMAN</span>
+          </div>
+          <h1>
+            Application for <em>Permission</em> to Be&nbsp;Human
+          </h1>
+          {step === 'intro' && (
+            <>
+              <p className="lead">
+                Complete all items in blue or black ink, or in the ink of your own conscience. Do not fold, staple, or ask
+                what the Department is for.
+              </p>
+              <p className="burden">
+                <b>Public burden statement:</b> completing this form takes about three minutes and one small existential
+                crisis. Three items require physical effort. Accommodations are available for each.
+              </p>
+              <LiveStrip />
+              <div className="stamp-mark" aria-hidden="true">
+                NOT YET
+                <br />
+                APPROVED
+              </div>
+            </>
+          )}
+        </div>
+
+        <ol className="progress" aria-label="Form progress">
+          {PARTS.map((p, i) => (
+            <li key={p.letter} className={i < partIdx ? 'done' : i === partIdx ? 'now' : ''} aria-current={i === partIdx ? 'step' : undefined}>
+              <b>{i < partIdx ? '✕' : p.letter}</b>
+              <span>{p.label}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="stage" key={step}>
+          {showSheetHead && (
+            <>
+              <PartBand letter={part.letter} title={part.title} />
+              <h2 className="sr" tabIndex={-1} ref={headRef}>
+                Part {part.letter}: {part.title}
+              </h2>
+            </>
+          )}
+
+          {step === 'intro' && (
+            <ApplicantStep
+              initial={applicant}
+              onDone={(a) => {
+                setApplicant(a)
+                go('sig')
+              }}
+            />
+          )}
+          {step === 'sig' && (
+            <SignatureStep
+              name={applicant.name}
+              onDone={(r) => {
+                setSig(r)
+                setScores((s) => ({ ...s, c1: r.c1 }))
+                go('breath')
+              }}
+            />
+          )}
+          {step === 'breath' && (
+            <BreathStep
+              onDone={(c2) => {
+                setScores((s) => ({ ...s, c2 }))
+                go('stamp')
+              }}
+            />
+          )}
+          {step === 'stamp' && (
+            <StampStep
+              onDone={(c3) => {
+                setScores((s) => ({ ...s, c3 }))
+                setAttempt((a) => a + 1)
+                go('processing')
+              }}
+            />
+          )}
+          {step === 'processing' && (
+            <Processing
+              ascii={sig.ascii}
+              ready={ready}
+              error={subError}
+              onFinished={finished}
+              onRetry={() => setAttempt((a) => a + 1)}
+              onUnfiled={unfiled}
+            />
+          )}
+
+          {step === 'view' && viewState === 'loading' && (
+            <p className="hint pad">
+              <span className="sr">Retrieving certificate</span>Retrieving certificate from the archive…
+            </p>
+          )}
+          {step === 'view' && (viewState === 'missing' || viewState === 'error') && (
+            <div className="pad">
+              <h2 className="h2" tabIndex={-1} ref={headRef}>
+                {viewState === 'missing' ? 'Certificate not found' : 'Archive unreachable'}
+              </h2>
+              <p className="instr">
+                {viewState === 'missing'
+                  ? 'No such certificate is on file. It may have been forged, or merely mistyped.'
+                  : 'The archive could not be reached just now. Please try again in a moment.'}
+              </p>
+              <div className="actions">
+                <button className="btn" onClick={restart}>
+                  Apply for your own →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(step === 'result' || (step === 'view' && viewState === 'ok')) && cert && (
+            <>
+              <div className="result-head">
+                <h2 className="sr" tabIndex={-1} ref={headRef}>
+                  Your certificate
+                </h2>
+                <p className="kicker">{step === 'view' ? 'A certificate has been shared with you' : 'Determination: application processed'}</p>
+              </div>
+              <CertificateView cert={cert} image={step === 'result' ? sig.image : null} />
+              <div className="actions share">
+                {cert.id && (
+                  <>
+                    <button className="btn" onClick={share}>
+                      Share certificate
+                    </button>
+                    <button className="btn ghost" onClick={copy}>
+                      Copy link
+                    </button>
+                  </>
+                )}
+                <button className="btn ghost" onClick={() => window.print()}>
+                  Print / save PDF
+                </button>
+                <button className="btn ghost" onClick={restart}>
+                  {step === 'view' ? 'Apply for your own →' : 'File another application'}
+                </button>
+              </div>
+              {copied && (
+                <p className="hint" role="status">
+                  {copied}
+                </p>
+              )}
+              <Register cert={cert} refreshKey={cert.id} />
+            </>
+          )}
+        </div>
+
+        <footer className="foot">
+          <span>Form HU-1 (REV. 12-26). Previous editions are obsolete, as are you.</span>
+          <span>A comedic work. Scores are for entertainment and kept in a real Supabase register.</span>
+        </footer>
+      </main>
+    </div>
+  )
+}
