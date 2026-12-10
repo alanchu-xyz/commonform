@@ -792,6 +792,9 @@ h1 em {
   font-weight: 700;
   text-align: left;
 }
+.cert-top span:last-child {
+  white-space: nowrap;
+}
 .cert-kicker {
   margin: 20px 0 0;
   font-size: 12px;
@@ -955,7 +958,7 @@ h1 em {
 .seal {
   position: absolute;
   right: 16px;
-  top: 128px;
+  top: 150px;
   transform: rotate(-13deg);
   padding: 6px 14px 4px;
   border: 5px double var(--red);
@@ -1191,7 +1194,7 @@ h1 em {
     padding: 56px 16px 18px;
   }
   .compact .masthead {
-    padding: 36px 14px 10px;
+    padding: 50px 14px 12px;
   }
   .alert-slot {
     min-height: 76px;
@@ -1261,8 +1264,10 @@ h1 em {
     grid-template-areas: 'l n' 'b b' 't t';
   }
   .seal {
-    top: 96px;
-    right: 6px;
+    position: static;
+    display: inline-block;
+    margin: 14px 0 0;
+    font-size: 1.15rem;
   }
   .result-head,
   .rank,

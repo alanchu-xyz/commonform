@@ -101,7 +101,7 @@ const FORBIDDEN = [
   'assemble flat-pack furniture without witnesses',
   'eat the last biscuit without a vote',
   'operate a self-checkout while confident',
-  'win an argument at 2 a.m.',
+  'win an argument at two in the morning',
   'describe a dream to anyone',
   'call a meeting that could have been an email',
 ]
